@@ -256,7 +256,7 @@ function actionsCard(actions, letter) {
       <b>${PT.esc(a.title)}${a.urgent ? ' <span class="tag danger" style="margin-left:6px;vertical-align:2px">Do first</span>' : ''}</b>
       ${a.detail ? `<span>${PT.esc(a.detail)}</span>` : ''}</div></li>`).join('')}</ol>
     ${letter ? `<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:18px;padding-top:18px;border-top:1px solid var(--line)">
-      <button class="btn btn-gold sm" type="button" id="open-letter">${PT.ICONS.send} Read the drafted letter</button>
+      <button class="btn btn-primary sm" type="button" id="open-letter">${PT.ICONS.send} Read the drafted letter</button>
       <span class="small">To ${PT.esc(letter.to)}. Nothing is sent: copy it into your email.</span></div>` : ''}
   </div>`;
 }
