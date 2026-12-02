@@ -182,20 +182,20 @@ Use `build_world.py --seed N` for a different random world. The demo cases are l
 
 ## Put it online for free
 
-The `Dockerfile` builds a self-contained image with the demo data baked in. It runs on any Docker host and
-listens on `$PORT` (default 7860).
+**Vercel** (free Hobby plan, no card needed). `index.py` is the entry point Vercel looks for, and
+`vercel.json` keeps tests and screenshots out of the upload.
 
-**Hugging Face Spaces** (free, no card needed):
+1. Sign in at [vercel.com](https://vercel.com) with your GitHub account.
+2. Click **Add New → Project**, pick this repository and click **Deploy**. No settings to change.
+3. Optional: under the project's **Settings → Environment Variables**, add `ANTHROPIC_API_KEY` to turn on
+   Claude in the chat, then redeploy.
 
-1. Create a new Space at [huggingface.co/new-space](https://huggingface.co/new-space) and choose **Docker** as the SDK.
-2. Create a Hugging Face access token with **write** permission.
-3. In this GitHub repo's **Settings → Secrets and variables → Actions**, add a secret `HF_TOKEN` with that token
-   and a variable `HF_SPACE` set to `your-hf-username/space-name`.
-4. Push to `main`, or run the **deploy to Hugging Face** workflow by hand. The Space builds and goes live in a few
-   minutes.
-5. Optional: add `ANTHROPIC_API_KEY` as a secret in the Space's settings to turn on Claude in the chat.
+Every push to `main` redeploys. Vercel keeps no files between starts, so the app rebuilds the demo data in
+`/tmp` on each cold start (under a second), and case history resets whenever Vercel starts a fresh copy.
 
-Case history on the hosted demo resets whenever the Space restarts.
+**Docker.** The `Dockerfile` builds a self-contained image with the demo data baked in. It runs on any Docker
+host and listens on `$PORT` (default 7860). The `deploy to Hugging Face` workflow pushes it to a Hugging Face
+Space once `HF_TOKEN` and `HF_SPACE` are set, but Docker Spaces need a paid Hugging Face plan.
 
 ## More screens
 
