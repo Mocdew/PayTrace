@@ -5,7 +5,7 @@ Paste a transaction ID (or upload a receipt), and PayTrace traces the payment ac
 mobile money wallet, tells you where the money is, whether it's *actually* late, why it went wrong, and what to do.
 It also stops you paying the same bill twice and catches fake "I've paid" receipts.
 
-> Status: **Stage 1 of 5 done** - the simulated payment world. Everything runs locally and offline.
+> Status: **Stage 2 of 5 done** - simulated payment world + the AI agent and Investigate screen. Everything runs locally and offline.
 
 ## The 19 features (all planned)
 
@@ -21,7 +21,7 @@ It also stops you paying the same bill twice and catches fake "I've paid" receip
 ## Build stages
 
 1. **Simulated world and data** ✅
-2. Agent + Investigate screen
+2. **Agent + Investigate screen** ✅
 3. Protection features (double-payment guard, receipt checker, impostor alert)
 4. Prediction features (is-it-late, radar, outage detector)
 5. Polish (tracking link, books, chat)
@@ -53,12 +53,52 @@ There are two databases:
 
 The agent never sees the answer key. That's how we'll prove it really works.
 
+## Stage 2: the agent and the Investigate screen
+
+Paste a transaction ID (or `HB…`/`ch_…`/`MW…`/`po_…` reference, invoice, amount or name) and the agent:
+
+1. looks the payment up in your books
+2. finds it at the right provider with the **linking model**, even when the reference is mangled
+3. follows the money through gateway payouts, returns and recalls
+4. shows **where the money is right now** on a money map
+5. compares with how long such payments normally take
+6. diagnoses the **cause** in plain English
+7. checks for **double payments**, **wrong accounts** and **books that disagree with reality**
+8. lists what to do and **drafts the letter** (trace request, recall, customer chase...)
+
+Every step is shown under "How the agent worked it out", and every investigation is saved in **Case history**.
+
+**How the linking model learns without labelled data:** payments where the reference has the exact ID and the
+amount matches are certain. Those *easy* cases train a logistic-regression model. Each easy case is also shown
+with its reference hidden or mangled, and with its amount shaved by a fee or mistyped, so the model learns to
+match on account, name, amount patterns and timing. A final "leftovers" pass pairs the last unmatched payment
+and record from the same account.
+
+### Scorecard (vs the hidden answer key)
+
+Full report: [reports/stage2_scorecard.md](reports/stage2_scorecard.md)
+
+| Check | Result |
+|---|---|
+| Linked to the right provider record | **3,904 / 3,906 (99.9%)**, no wrong links |
+| "Where is the money right now?" | **99.9%** |
+| Cause of failed/returned/reversed payments | **159 / 159** |
+| Bill paid twice | 18 caught, 0 missed, 0 false alarms |
+| Paid to a fraudster's account | 3 caught, 0 missed, 0 false alarms |
+| Books say paid but money isn't there | 39 caught, 0 missed, 0 false alarms |
+
+These numbers are on simulated data built alongside the agent. Real bank data will be messier, so expect lower
+scores until Stage 6 tests it against real providers. The live outage delays are mostly *not* flagged yet: each
+one looks normal on its own, and spotting them is the Stage 4 outage detector's job.
+
 ## Run it
 
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/python scripts/build_world.py          # builds data/ and prints a summary
+.venv/bin/python scripts/run_app.py              # then open http://127.0.0.1:8000
+.venv/bin/python scripts/evaluate.py             # scorecard vs the answer key
 ```
 
 Use `--seed N` for a different random world.
@@ -68,11 +108,22 @@ Use `--seed N` for a different random world.
 ```
 paytrace/
   db.py              database layout (visible + answer key)
+  store.py           in-memory view of what the business can see
+  text.py            fuzzy reference / name matching
+  linking.py         ID-linking model (self-taught logistic regression)
+  timing.py          how long payments normally take
+  knowledge.py       status codes explained in plain English
+  agent.py           the investigator agent
+  cases.py           case history
+  web/               FastAPI app + single-page UI (static/)
   sim/
     world.py         the payment-world simulator
     calendar.py      business days, holidays, cut-off
     names.py         made-up names
 scripts/
   build_world.py     generate the world + summary + DEMO_CASES.md
+  run_app.py         start the web app
+  evaluate.py        score the agent against the answer key
+reports/             scorecards
 data/                generated databases (rebuildable)
 ```

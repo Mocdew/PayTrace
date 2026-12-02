@@ -109,6 +109,10 @@ def main() -> None:
             print("      (no provider has any record of it)")
         print(f"      answer key → {key}")
     (Path(__file__).resolve().parent.parent / "DEMO_CASES.md").write_text("\n".join(md) + "\n")
+    # Shortcut list for the app: IDs and the customer's/supplier's story only - no answers.
+    import json
+    (db.DATA_DIR / "demo_shortcuts.json").write_text(json.dumps(
+        [dict(txn_id=c["txn_id"], title=c["title"], story=c["story"]) for c in cases], indent=1))
 
 if __name__ == "__main__":
     main()

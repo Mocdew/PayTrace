@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PayTrace - Where's my money?</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230f766e'/><path d='M9 17l5 5 9-11' stroke='white' stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8"/><path d="M9 17l5 5 9-11"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">PayTrace</div>
+        <div class="brand-sub" id="business">Demo Shop</div>
+      </div>
+    </div>
+    <nav>
+      <a href="#/" data-nav="investigate" class="nav-item">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Investigate</a>
+      <a href="#/cases" data-nav="cases" class="nav-item">
+        <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Case history</a>
+      <div class="nav-section">Coming next</div>
+      <span class="nav-item disabled"><svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6z"/><path d="M9 12h6M9 16h4"/></svg>Receipt checker<em>Stage 3</em></span>
+      <span class="nav-item disabled"><svg viewBox="0 0 24 24"><path d="M3 7h18v10H3z"/><circle cx="12" cy="12" r="2.5"/></svg>Pay a supplier<em>Stage 3</em></span>
+      <span class="nav-item disabled"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 12l5-3"/></svg>Radar<em>Stage 4</em></span>
+      <span class="nav-item disabled"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M9 8h6M9 12h6"/></svg>Books<em>Stage 5</em></span>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="now-label">Simulated “now”</div>
+      <div class="now" id="now">-</div>
+      <div class="foot-note">Offline AI agent · demo data</div>
+    </div>
+  </aside>
+
+  <main id="main"></main>
+
+  <div class="modal" id="modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-head">
+        <h3 id="modal-title">Drafted letter</h3>
+        <button class="icon-btn" data-close aria-label="Close">×</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+      <div class="modal-foot">
+        <span class="muted small">Review it before sending - PayTrace never sends anything on its own.</span>
+        <div>
+          <button class="btn ghost" data-close>Close</button>
+          <button class="btn" id="copy-letter">Copy text</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
