@@ -39,9 +39,9 @@ let CASES = [];
 const RAIL_TONE = { bank: 'b', gateway: 'g', wallet: 'w' };
 
 function card(c, i) {
-  const gold = i % 5 === 0;
+  const alt = i % 5 === 0;
   return `<a class="case" href="/investigate?id=${encodeURIComponent(c.txn_id)}" data-dir="${c.direction}">
-    <div class="pcard${gold ? ' gold' : ''}">
+    <div class="pcard${alt ? ' alt' : ''}">
       <div class="pc-top"><span class="pc-brand">PAYTRACE</span><span class="pc-brand">${PT.esc(c.txn_id)}</span></div>
       <div class="pc-title">${PT.esc(c.counterparty_name)}</div>
       <div class="pc-foot">

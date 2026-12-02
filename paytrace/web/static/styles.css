@@ -1,26 +1,31 @@
-/* PayTrace UI. Visual language modelled on the reference site: near-black surfaces, gold accent,
-   Geist + Geist Mono, mono eyebrows, two-tone headlines, 20px cards, LIVE/OBSERVED style tags. */
+/* PayTrace UI. Navy surfaces, blue accent with a teal partner, Geist + Geist Mono, mono eyebrows,
+   two-tone headlines, 20px cards, LIVE/OBSERVED style tags.
+   Blue = accent (links, focus, highlights). Teal = success and the second brand colour.
+   Primary buttons and the coin use a blue-to-teal gradient (--brand-*). */
 
 :root, [data-theme="light"] {
   color-scheme: light;
-  --bg: #fafaf7; --surface: #fff; --surface-2: #f5f4ef; --raised: #efede6;
-  --line: #e7e5de; --line-strong: #d6d3c8;
-  --fg: #18181b; --fg-2: #52525b; --fg-3: #686871;
-  --accent: #b8901f; --accent-text: #8a6d0f; --accent-soft: #b8901f1a; --accent-line: #b8901f59;
-  --ok: #1f7a46; --warn: #a15c07; --danger: #b42318; --info: #2f5bd3;
-  --overlay: #18181b73; --shadow-lg: 0 24px 60px -24px #18181b40;
-  --gold-1: #f3dd94; --gold-2: #d7b250; --gold-3: #b48a26; --on-gold: #1b1503;
-  --card-dark: #141418; --card-dark-2: #1b1b21;
+  --bg: #f6f8fc; --surface: #fff; --surface-2: #f0f4fa; --raised: #e8eef7;
+  --line: #e1e7f0; --line-strong: #cdd6e4;
+  --fg: #0e1726; --fg-2: #46546a; --fg-3: #5b6a80;
+  --accent: #2563eb; --accent-text: #1d4ed8; --accent-soft: #2563eb14; --accent-line: #2563eb4d;
+  --teal: #0f766e; --teal-text: #0f766e; --teal-soft: #0d948814;
+  --ok: #0f766e; --warn: #a15c07; --danger: #b42318; --info: #0369a1;
+  --overlay: #0e172673; --shadow-lg: 0 24px 60px -24px #0e172640;
+  --brand-1: #2563eb; --brand-2: #1e6fd0; --brand-3: #0f766e; --on-brand: #fff;
+  --card-dark: #0c1424; --card-dark-2: #15213a;
 }
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0b0b0f; --surface: #0f0f13; --surface-2: #111115; --raised: #17171c;
-  --line: #1c1c22; --line-strong: #2a2a31;
-  --fg: #f4f4f5; --fg-2: #a1a1aa; --fg-3: #8b8b94;
-  --accent: #d7b250; --accent-text: #e8cd7a; --accent-soft: #e8cd7a14; --accent-line: #e8cd7a40;
-  --ok: #4acb85; --warn: #f2b35a; --danger: #f26b6b; --info: #9dbeff;
-  --overlay: #050508b8; --shadow-lg: 0 30px 60px -30px #000000e6;
-  --card-dark: #141418; --card-dark-2: #1b1b21;
+  --bg: #060b16; --surface: #0a1120; --surface-2: #0c1426; --raised: #121c31;
+  --line: #16213a; --line-strong: #22304d;
+  --fg: #eef3fb; --fg-2: #a3b1c7; --fg-3: #8696b0;
+  --accent: #4f8cff; --accent-text: #93b8ff; --accent-soft: #4f8cff17; --accent-line: #4f8cff4d;
+  --teal: #2dd4bf; --teal-text: #5eead4; --teal-soft: #2dd4bf14;
+  --ok: #2dd4bf; --warn: #f2b35a; --danger: #f26b6b; --info: #7dd3fc;
+  --overlay: #03060db8; --shadow-lg: 0 30px 60px -30px #000000e6;
+  --brand-1: #60a5fa; --brand-2: #38bdf8; --brand-3: #2dd4bf; --on-brand: #041322;
+  --card-dark: #0c1424; --card-dark-2: #15213a;
 }
 
 * { box-sizing: border-box; }
@@ -52,8 +57,8 @@ img, svg { display: block; }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 17px; letter-spacing: -0.02em; }
 .coin {
   width: 26px; height: 26px; border-radius: 50%; flex: none; display: grid; place-items: center;
-  background: radial-gradient(circle at 35% 30%, var(--gold-1), var(--gold-2) 55%, var(--gold-3));
-  color: var(--on-gold); font: 700 12px/1 "Geist Mono", monospace;
+  background: radial-gradient(circle at 35% 30%, #5eead4, #2563eb 60%, #1e3a8a);
+  color: #fff; font: 700 12px/1 "Geist Mono", monospace;
   box-shadow: inset 0 0 0 1.5px #ffffff40, inset 0 -2px 3px #0000002e;
 }
 .nav { display: flex; gap: 4px; }
@@ -107,12 +112,12 @@ h1, h2, h3 { margin: 0; text-wrap: balance; }
   white-space: nowrap; transition: transform .15s, background .15s, border-color .15s, box-shadow .15s;
 }
 .btn:active { transform: translateY(1px); }
-.btn-gold {
-  color: var(--on-gold);
-  background: linear-gradient(180deg, var(--gold-1) -40%, var(--gold-2) 55%, var(--gold-3) 140%);
-  box-shadow: inset 0 1px 0 #ffffff55, 0 10px 30px -12px color-mix(in srgb, var(--gold-2) 70%, transparent);
+.btn-primary {
+  color: var(--on-brand);
+  background: linear-gradient(120deg, var(--brand-1), var(--brand-2) 50%, var(--brand-3));
+  box-shadow: inset 0 1px 0 #ffffff40, 0 10px 30px -12px color-mix(in srgb, var(--brand-2) 70%, transparent);
 }
-.btn-gold:hover { box-shadow: inset 0 1px 0 #ffffff66, 0 12px 36px -10px color-mix(in srgb, var(--gold-2) 85%, transparent); }
+.btn-primary:hover { box-shadow: inset 0 1px 0 #ffffff55, 0 12px 36px -10px color-mix(in srgb, var(--brand-2) 85%, transparent); }
 .btn-dark { background: var(--surface); border-color: var(--line-strong); color: var(--fg); }
 .btn-dark:hover { background: var(--raised); }
 .btn-light { background: var(--fg); color: var(--bg); }
@@ -134,7 +139,7 @@ h1, h2, h3 { margin: 0; text-wrap: balance; }
 
 /* ---------- chips & tags ---------- */
 .chip-row { display: inline-flex; align-items: center; gap: 10px; padding: 4px 12px 4px 4px; border-radius: 999px; border: 1px solid var(--line-strong); font-size: 13px; color: var(--fg-2); }
-.chip-row .chip-gold { padding: 3px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-text); border: 1px solid var(--accent-line); font-size: 12px; font-weight: 500; }
+.chip-row .chip-accent { padding: 3px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-text); border: 1px solid var(--accent-line); font-size: 12px; font-weight: 500; }
 .tag {
   display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 5px; flex: none;
   font: 500 10.5px/1 "Geist Mono", monospace; letter-spacing: .08em; text-transform: uppercase;
@@ -144,7 +149,7 @@ h1, h2, h3 { margin: 0; text-wrap: balance; }
 .tag.warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 40%, transparent); background: color-mix(in srgb, var(--warn) 8%, transparent); }
 .tag.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, transparent); background: color-mix(in srgb, var(--danger) 8%, transparent); }
 .tag.info { color: var(--info); border-color: color-mix(in srgb, var(--info) 40%, transparent); background: color-mix(in srgb, var(--info) 8%, transparent); }
-.tag.gold { color: var(--accent-text); border-color: var(--accent-line); background: var(--accent-soft); }
+.tag.accent { color: var(--accent-text); border-color: var(--accent-line); background: var(--accent-soft); }
 
 /* ---------- cards ---------- */
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 28px; }
@@ -158,7 +163,7 @@ h1, h2, h3 { margin: 0; text-wrap: balance; }
 /* The "payment card": the vault-card look, for one payment. */
 .pcard {
   position: relative; width: 340px; aspect-ratio: 1.58; border-radius: 18px; padding: 20px 22px; overflow: hidden;
-  display: flex; flex-direction: column; color: #f4f4f5;
+  display: flex; flex-direction: column; color: #eef3fb;
   background: linear-gradient(150deg, var(--card-dark-2), var(--card-dark) 60%);
   border: 1px solid #ffffff14; box-shadow: 0 40px 80px -30px #000000cc, inset 0 1px 0 #ffffff10;
 }
@@ -166,12 +171,12 @@ h1, h2, h3 { margin: 0; text-wrap: balance; }
   content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .5;
   background: repeating-radial-gradient(circle at 110% 120%, transparent 0 7px, #ffffff06 7px 8px);
 }
-.pcard.gold {
-  color: #2a1f05;
-  background: linear-gradient(150deg, #f1dc98, #d3ae4e 45%, #b98f2c);
+.pcard.alt {
+  color: #032b2a;
+  background: linear-gradient(150deg, #a7f3e4, #2dd4bf 45%, #0ea5a0);
   border-color: #ffffff40; box-shadow: 0 40px 80px -30px #000000b0, inset 0 1px 0 #ffffff70;
 }
-.pcard.gold::after { background: repeating-radial-gradient(circle at 110% 120%, transparent 0 7px, #00000008 7px 8px); }
+.pcard.alt::after { background: repeating-radial-gradient(circle at 110% 120%, transparent 0 7px, #00000008 7px 8px); }
 .pcard .pc-top { display: flex; justify-content: space-between; align-items: center; }
 .pcard .pc-brand { font: 500 10px/1 "Geist Mono", monospace; letter-spacing: .22em; opacity: .65; }
 .pcard .pc-title { margin-top: auto; font-size: 21px; font-weight: 500; letter-spacing: -.02em; }
@@ -214,7 +219,9 @@ section.band { padding: 112px 0; border-top: 1px solid var(--line); }
 .hero { padding: 72px 0 96px; position: relative; overflow: hidden; }
 .hero::before {
   content: ""; position: absolute; inset: -20% -10% auto 40%; height: 700px; pointer-events: none;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 12%, transparent), transparent);
+  background:
+    radial-gradient(closest-side at 40% 45%, color-mix(in srgb, var(--accent) 14%, transparent), transparent),
+    radial-gradient(closest-side at 70% 65%, color-mix(in srgb, var(--teal) 10%, transparent), transparent);
 }
 .hero .split { grid-template-columns: 1.02fr 1fr; }
 .hero-stage { position: relative; height: 520px; }

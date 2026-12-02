@@ -129,7 +129,7 @@ function causeBlock(c) {
 function confidenceTag(c) {
   if (c == null) return '<span class="tag">Linked</span>';
   const p = Math.round(c * 100);
-  if (c >= 0.95) return `<span class="tag gold" title="How sure the matching model is">${p}% match</span>`;
+  if (c >= 0.95) return `<span class="tag accent" title="How sure the matching model is">${p}% match</span>`;
   if (c >= 0.8) return `<span class="tag info" title="How sure the matching model is">${p}% match</span>`;
   return `<span class="tag warn" title="Please confirm this match">${p}% · confirm</span>`;
 }
@@ -189,7 +189,7 @@ function render(r, saved) {
 
   document.getElementById('result').innerHTML = `
     ${saved ? `<div class="card card-tight" style="margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap">
-      <span class="small"><span class="tag gold" style="margin-right:8px">Case #${saved.id}</span>Saved investigation, as it stood on ${PT.dateTime(r.now)}.</span>
+      <span class="small"><span class="tag accent" style="margin-right:8px">Case #${saved.id}</span>Saved investigation, as it stood on ${PT.dateTime(r.now)}.</span>
       <button class="btn btn-dark sm" type="button" data-go="${PT.esc(r.txn_id)}">Check again now</button></div>` : ''}
     <div class="card">
       <div class="res-head">
@@ -237,12 +237,12 @@ function render(r, saved) {
             ${a.detail ? `<span>${PT.esc(a.detail)}</span>` : ''}</div></li>`).join('')}</ol>`
             : '<p class="body-2" style="margin:12px 0 0">Nothing. This payment is fine.</p>'}
           ${r.letter ? `<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:18px;padding-top:18px;border-top:1px solid var(--line)">
-            <button class="btn btn-gold sm" type="button" id="open-letter">${PT.ICONS.send} Read the drafted letter</button>
+            <button class="btn btn-primary sm" type="button" id="open-letter">${PT.ICONS.send} Read the drafted letter</button>
             <span class="small">To ${PT.esc(r.letter.to)}. Nothing is sent: copy it into your email.</span></div>` : ''}
         </div>
 
         <div class="card" id="chat">
-          <div class="card-head"><b class="h3">Ask about this payment</b><span class="tag ${META.claude ? 'gold' : ''}" id="chat-mode">${META.claude ? 'Claude' : 'Offline helper'}</span></div>
+          <div class="card-head"><b class="h3">Ask about this payment</b><span class="tag ${META.claude ? 'accent' : ''}" id="chat-mode">${META.claude ? 'Claude' : 'Offline helper'}</span></div>
           <p class="small" style="margin-top:4px">${META.claude ? 'Claude answers from the report above, and only from it.' : 'Answers come straight from the report above. Set an Anthropic API key to have Claude answer instead.'}</p>
           <div class="chat-log" id="chat-log"></div>
           <div class="quick" id="chat-quick" style="margin-top:12px">${['Where is the money now?', 'Why did this happen?', 'Is it late?', 'What should I do?', 'Write the letter for me']
