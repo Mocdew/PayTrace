@@ -55,6 +55,7 @@ function draw() {
       <span class="sub">${PT.esc(r.counterparty)} · ${r.direction === 'out' ? 'Money out' : 'Money in'} · searched “${PT.esc(r.query)}” · ${PT.dateTime(r.opened_at)}
         <span class="tag ${PT.tone(r.tone)}">${PT.esc(r.location)}</span></span>
     </a>`).join('') || '<p class="small" style="margin-top:14px">None match this filter.</p>'}</div>`;
+  PT.reveal(el, '.rrow');
 }
 
 document.addEventListener('DOMContentLoaded', () => {

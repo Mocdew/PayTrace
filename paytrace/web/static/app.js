@@ -88,13 +88,48 @@ const PT = (() => {
     try { localStorage.setItem('pt-theme', t); } catch (e) { /* storage blocked: theme just won't persist */ }
   }
 
-  function reveal() {
-    const els = document.querySelectorAll('.reveal');
-    if (!('IntersectionObserver' in window)) { els.forEach((e) => e.classList.add('in')); return; }
-    const io = new IntersectionObserver((entries) => entries.forEach((en) => {
-      if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
-    }), { rootMargin: '0px 0px -8% 0px' });
-    els.forEach((e) => io.observe(e));
+  // Motion is skipped for visitors whose device asks for less of it, the same test the stylesheet uses.
+  const motionOK = () => !!window.matchMedia && window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
+
+  // A number marked data-count (data-format="money" for naira) counts up from zero. Its width is held while it
+  // counts so nothing around it shifts, and the page's own text is put back at the end.
+  function countUp(el, delay = 0) {
+    const to = Number(el.dataset.count);
+    if (!motionOK() || !Number.isFinite(to) || !to) return;
+    const final = el.textContent;
+    const fmt = el.dataset.format === 'money' ? (n) => money(Math.round(n)) : (n) => String(Math.round(n));
+    el.style.minWidth = `${el.getBoundingClientRect().width}px`;
+    el.textContent = fmt(0);
+    let start;
+    const step = (t) => {
+      if (start === undefined) start = t + delay;
+      const k = Math.min(Math.max((t - start) / 900, 0), 1);
+      if (k < 1) { el.textContent = fmt(to * (1 - (1 - k) ** 3)); requestAnimationFrame(step); } else { el.textContent = final; el.style.minWidth = ''; }
+    };
+    requestAnimationFrame(step);
+  }
+
+  // Things fade up as they scroll into view. Pages call reveal(root, selector) after drawing new content. Whatever
+  // comes into view together is staggered, and data-count numbers inside count up as they appear.
+  let watcher;
+  function reveal(root = document, selector = '.reveal') {
+    const els = [...root.querySelectorAll(selector)];
+    if (!('IntersectionObserver' in window)) { els.forEach((e) => e.classList.add('reveal', 'in')); return; }
+    watcher = watcher || new IntersectionObserver((entries) => {
+      let n = 0;
+      entries.forEach((en) => {
+        if (!en.isIntersecting) return;
+        const el = en.target;
+        watcher.unobserve(el);
+        const delay = Math.min(n++, 6) * 70;
+        if (delay) el.style.animationDelay = `${delay}ms`;
+        // A journey timeline inside steps in one stop at a time, just after its card.
+        el.querySelectorAll('.tl li').forEach((li, i) => { li.style.animationDelay = `${delay + 200 + Math.min(i, 10) * 90}ms`; });
+        el.classList.add('in');
+        el.querySelectorAll('[data-count]').forEach((c) => countUp(c, delay));
+      });
+    }, { rootMargin: '0px 0px -8% 0px' });
+    els.forEach((e) => { e.classList.add('reveal'); watcher.observe(e); });
   }
 
   async function api(path, body) {
@@ -111,8 +146,18 @@ const PT = (() => {
   function mount() {
     document.body.insertAdjacentHTML('afterbegin', header());
     document.body.insertAdjacentHTML('beforeend', footer());
-    document.getElementById('pt-theme').addEventListener('click', () => {
-      setTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    const btn = document.getElementById('pt-theme');
+    let settle;
+    btn.addEventListener('click', () => {
+      const html = document.documentElement;
+      if (motionOK()) {
+        // Colours cross-fade and the sun/moon turns; the classes come off again once that's done.
+        html.classList.add('theme-fade');
+        btn.classList.add('turn');
+        clearTimeout(settle);
+        settle = setTimeout(() => { html.classList.remove('theme-fade'); btn.classList.remove('turn'); }, 450);
+      }
+      setTheme(html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
     });
     reveal();
     api('/api/meta').then((m) => {

@@ -200,7 +200,7 @@ function render(r, saved) {
         </div>
         <div style="text-align:right">
           <div class="small" style="margin-bottom:6px">${out ? 'You sent' : 'You expect'}</div>
-          <div class="res-amt">${PT.money(p.amount)}</div>
+          <div class="res-amt" data-count="${p.amount}" data-format="money">${PT.money(p.amount)}</div>
         </div>
       </div>
       <dl class="kv">
@@ -285,6 +285,8 @@ function render(r, saved) {
   hydrateIcons(document.getElementById('chat'));
   document.getElementById('chat-form').addEventListener('submit', (e) => { e.preventDefault(); askAgent(document.getElementById('chat-q').value); });
   document.getElementById('chat-quick').addEventListener('click', (e) => { const b = e.target.closest('[data-ask]'); if (b) askAgent(b.dataset.ask); });
+  // The report builds up card by card as it scrolls into view.
+  PT.reveal(document.getElementById('result'), ':scope > .card, .res-grid > div > .card, .res-grid > aside');
 }
 
 /* ---------- chat ---------- */
@@ -331,6 +333,7 @@ function renderResults(res) {
   document.getElementById('result').innerHTML = `<div class="card">
     <div class="card-head"><b class="h3">${res.results.length} payment${res.results.length === 1 ? '' : 's'} match “${PT.esc(res.query)}”</b><span class="small">Pick one to investigate</span></div>
     <div class="rlist">${res.results.map(paymentRow).join('')}</div></div>`;
+  PT.reveal(document.getElementById('result'), ':scope > .card');
 }
 
 /* ---------- letter popup ---------- */

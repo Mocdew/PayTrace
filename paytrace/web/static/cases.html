@@ -65,6 +65,7 @@ function draw(f) {
   const list = CASES.filter((c) => f === 'all' || c.direction === f);
   document.getElementById('grid').innerHTML = list.length ? list.map(card).join('')
     : '<p class="body-2">No demo cases found. Run <span class="mono">scripts/build_world.py</span> to create them.</p>';
+  PT.reveal(document.getElementById('grid'), '.case');
 }
 
 document.addEventListener('DOMContentLoaded', () => {
