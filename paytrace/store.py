@@ -12,7 +12,7 @@ from pathlib import Path
 
 from . import db
 
-TIME_FIELDS = {"created_at", "booked_at", "at", "issued_at", "due_at"}
+TIME_FIELDS = {"created_at", "booked_at", "at", "issued_at", "due_at", "received_at"}
 
 
 def _parse(row) -> dict:
@@ -66,6 +66,22 @@ class Store:
         for c in self.charges.values():
             if c["payout_id"]:
                 self.charges_by_payout[c["payout_id"]].append(c)
+
+        # Stage 3: what the protection checks work on.
+        self.receipts = {r["id"]: r for r in rows("receipts")}
+        self.change_requests = {r["id"]: r for r in rows("change_requests")}
+        self.name_check = {(r["bank"], r["account_no"]): r["holder_name"]
+                           for r in conn.execute("SELECT * FROM name_check")}
+        self.bank_by_sender_ref = {b["sender_ref"]: b for b in self.bank.values() if b["sender_ref"]}
+        self.bills_by_party: dict[str, list[dict]] = defaultdict(list)
+        for i in self.invoices.values():
+            if i["kind"] == "payable":
+                self.bills_by_party[i["counterparty_id"]].append(i)
+        for bills in self.bills_by_party.values():
+            bills.sort(key=lambda b: b["issued_at"])
+        self.requests_by_party: dict[str, list[dict]] = defaultdict(list)
+        for r in self.change_requests.values():
+            self.requests_by_party[r["supplier_id"]].append(r)
 
         shortcuts = db.DATA_DIR / "demo_shortcuts.json"
         self.demo_shortcuts = json.loads(shortcuts.read_text()) if shortcuts.exists() else []

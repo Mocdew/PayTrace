@@ -50,6 +50,7 @@ const PT = (() => {
   const NAV = [
     ['/', 'Home'],
     ['/investigate', 'Investigate'],
+    ['/protect', 'Protect'],
     ['/cases', 'Demo cases'],
     ['/history', 'Case history'],
   ];
@@ -78,7 +79,7 @@ const PT = (() => {
   function footer() {
     return `<footer class="site"><div class="wrap">
       <span>PayTrace · a demo on a simulated shop. No real money, people or banks.</span>
-      <span class="mono">Stage 2 · offline agent, no AI service</span>
+      <span class="mono">Stage 3 · offline agent, no AI service</span>
     </div></footer>`;
   }
 
@@ -96,11 +97,15 @@ const PT = (() => {
     els.forEach((e) => io.observe(e));
   }
 
-  async function api(path) {
-    const r = await fetch(path);
-    const body = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(body.detail || `Request failed (${r.status})`);
-    return body;
+  async function api(path, body) {
+    const r = await fetch(path, body === undefined ? undefined
+      : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      const d = data.detail;
+      throw new Error(Array.isArray(d) ? d.map((x) => x.msg).join('; ') : d || `Request failed (${r.status})`);
+    }
+    return data;
   }
 
   function mount() {

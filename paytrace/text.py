@@ -72,3 +72,37 @@ def name_similarity(name: str | None, *texts: str | None) -> float:
         elif len(w) >= 4 and w[:4] in squashed:
             hits += 0.5
     return hits / len(wanted)
+
+
+INVOICE_NOISE = ("REMINDER", "COPY", "DUPLICATE", "RESENT", "RESEND")
+
+
+def invoice_key(ref: str | None) -> str:
+    """A supplier's invoice number with the noise removed, so "REMINDER MT-2291", "MT 2291" and
+    "MT-2291-COPY" all compare equal."""
+    key = compact(ref)
+    for word in INVOICE_NOISE:
+        key = key.replace(word, "")
+    return key
+
+
+NAME_NOISE = {"LTD", "INC", "LLC", "CO", "AND", "THE", "LIMITED", "PLC"}
+
+
+def name_words(name: str | None) -> set[str]:
+    base = re.sub(r"\(.*?\)", " ", (name or "").upper())
+    return {w for w in re.findall(r"[A-Z0-9]+", base) if w not in NAME_NOISE}
+
+
+def name_check(expected: str, holder: str | None) -> str:
+    """Compare an account holder's name with who we expect: match | close | no_match | no_account."""
+    if holder is None:
+        return "no_account"
+    a, b = name_words(expected), name_words(holder)
+    if not a or not b:
+        return "no_match"
+    if a == b:
+        return "match"
+    # Close: one name is the other with words added or dropped ("METRO TRADERS GROUP" for Metro Traders LLC).
+    # Sharing only some words ("RAPID TRADING SERVICES" for Rapid Logistics) is not a match.
+    return "close" if a <= b or b <= a else "no_match"
