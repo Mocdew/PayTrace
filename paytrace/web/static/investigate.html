@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Investigate · PayTrace</title>
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/styles.css">
+<script>try{var t=localStorage.getItem('pt-theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<main id="main">
+  <section class="page-top">
+    <div class="wrap split">
+      <div>
+        <p class="eyebrow">Investigate</p>
+        <h1 class="h1" style="margin-top:14px">Trace any payment across every system.</h1>
+        <p class="lede">Paste a transaction ID from your books. You'll see what Harbor Bank, Gatewise and MoWallet each have on it, how each record was matched, and every step on one timeline.</p>
+        <form id="f" class="search-form" autocomplete="off" style="margin-top:36px">
+          <label class="field-label" for="q">Transaction ID</label>
+          <div class="search" style="margin-top:0">
+            <input class="input" id="q" name="id" placeholder="Transaction ID, e.g. TXN111696" spellcheck="false" autocapitalize="characters">
+            <button class="btn btn-light" type="submit">Trace <span data-i="arrow"></span></button>
+          </div>
+        </form>
+        <p class="small" style="margin-top:10px">The number alone works too. Everything is read-only; nothing is sent to any provider.</p>
+        <div id="err" class="err" role="alert" hidden></div>
+        <p class="eyebrow dim" style="margin-top:30px">Try a demo case</p>
+        <div class="quick" id="quick"></div>
+      </div>
+
+      <aside class="card" aria-label="What a trace shows">
+        <b class="h3">What a trace shows</b>
+        <ol class="numlist" style="margin-top:12px">
+          <li><div><b>Your books</b><span>Who, how much, which invoice, and what your records say happened.</span></div></li>
+          <li><div><b>Harbor Bank</b><span>Transfers, returns, recalls and Gatewise payouts landing in your account.</span></div></li>
+          <li><div><b>Gatewise</b><span>The card charge and the batch payout it went into.</span></div></li>
+          <li><div><b>MoWallet</b><span>Mobile money, even when the message got cut short.</span></div></li>
+          <li><div><b>How it matched</b><span><span class="tag gold">Reference</span> exact ID, <span class="tag info">Likely</span> amount + name + date, <span class="tag">Linked</span> joined to a match.</span></div></li>
+          <li><div><b>Verdict</b><span>Where the money is and what to do. Arrives with the agent in Stage 2.</span></div></li>
+        </ol>
+      </aside>
+    </div>
+  </section>
+
+  <section id="result" class="wrap" aria-live="polite"></section>
+</main>
+
+<script>
+const OK = ['credited_at_beneficiary', 'credited', 'completed', 'paid', 'paid_out', 'captured', 'released', 'payout_created'];
+const BAD = ['rejected', 'rejected_by_beneficiary', 'returned', 'failed', 'declined', 'recalled', 'charged_back', 'reversed', 'disputed'];
+const WAIT = ['pending', 'held', 'payout_held', 'beneficiary_pending', 'awaiting_funds'];
+// Money coming back (a return or recall) is not good news, even when the line says "credited".
+const toneOf = (e) => (['return_in', 'recall_out'].includes(e.kind) ? 'warn' : tone(e.stage));
+const tone = (s) => (OK.includes(s) ? 'ok' : BAD.includes(s) ? 'danger' : WAIT.includes(s) ? 'warn' : 'info');
+const statusTag = (s) => `<span class="tag ${tone(s)}">${PT.esc(PT.words(s))}</span>`;
+const MATCH = { reference: '<span class="tag gold">Reference</span>', likely: '<span class="tag info">Likely</span>', linked: '<span class="tag">Linked</span>' };
+const ic = (n, cls = '') => `<span class="${cls}" data-i="${n}" style="display:inline-grid">${PT.ICONS[n]}</span>`;
+
+function hydrateIcons(root = document) {
+  root.querySelectorAll('[data-i]:empty').forEach((el) => { el.innerHTML = PT.ICONS[el.dataset.i] || ''; el.style.display = 'inline-grid'; });
+}
+
+function amountNote(rec, ledAmt) {
+  const d = Math.round((rec.amount - ledAmt) * 100) / 100;
+  return Math.abs(d) >= 0.01 ? ` <span class="tag warn" title="Differs from your books">${d > 0 ? '+' : ''}${PT.money(d)}</span>` : '';
+}
+
+function bankRec(r, led) {
+  return `<div class="rec">
+    <div class="ref">${PT.esc(r.bank_ref)} · ${PT.esc(PT.words(r.kind))}</div>
+    <div>${PT.money(r.amount)}${r.kind.startsWith('transfer') ? amountNote(r, led.amount) : ''} · ${PT.esc(r.counterparty_name || '')}${r.counterparty_bank ? ' at ' + PT.esc(r.counterparty_bank) : ''}</div>
+    <div class="small">“${PT.esc(r.narration || '')}” · created ${PT.dateTime(r.created_at)}${r.booked_at ? ' · booked ' + PT.dateTime(r.booked_at) : ' · not booked yet'}</div>
+    <div class="small">${PT.esc(r.match_note || '')}</div>
+    <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">${MATCH[r.match] || ''}${statusTag(r.status)}</div>
+  </div>`;
+}
+function chargeRec(r, led) {
+  return `<div class="rec">
+    <div class="ref">${PT.esc(r.charge_id)} · card charge</div>
+    <div>${PT.money(r.amount)}${amountNote(r, led.amount)} · fee ${PT.money(r.fee)} · net ${PT.money(r.net)}</div>
+    <div class="small">${PT.esc(r.customer_email || '')} · “${PT.esc(r.description || '')}” · ${PT.dateTime(r.created_at)}</div>
+    <div class="small">${PT.esc(r.match_note || '')}</div>
+    <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">${MATCH[r.match] || ''}${statusTag(r.status)}</div>
+  </div>`;
+}
+function payoutRec(p) {
+  return `<div class="rec">
+    <div class="ref">${PT.esc(p.payout_id)} · batch payout</div>
+    <div>${PT.money(p.amount)} for ${p.charge_count} charges · arrives ${PT.date(p.arrival_date)}</div>
+    <div class="small">${PT.esc(p.match_note || '')}</div>
+    <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">${MATCH[p.match] || ''}${statusTag(p.status)}</div>
+  </div>`;
+}
+function walletRec(r, led) {
+  return `<div class="rec">
+    <div class="ref">${PT.esc(r.wallet_ref)} · ${r.direction === 'in' ? 'received' : 'sent'}</div>
+    <div>${PT.money(r.amount)}${amountNote(r, led.amount)} · ${PT.esc(r.counterparty_name || '')} · ${PT.esc(r.msisdn || '')}</div>
+    <div class="small">Message “${PT.esc(r.message || '')}” · ${PT.dateTime(r.created_at)}</div>
+    <div class="small">${PT.esc(r.match_note || '')}</div>
+    <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">${MATCH[r.match] || ''}${statusTag(r.status)}</div>
+  </div>`;
+}
+
+function evRow(sysKey, label, inner, tags) {
+  const dot = sysKey === 'books' ? '<span class="rail-dot" style="background:var(--fg-3)">₮</span>' : PT.railDot(sysKey);
+  return `<div class="ev-row"><div class="ev-sys">${dot}${label}</div><div class="ev-detail">${inner}</div><div class="ev-tags">${tags}</div></div>`;
+}
+
+function render(d) {
+  const t = d.txn, cp = d.counterparty, sys = d.systems;
+  const dirWord = t.direction === 'out' ? 'Money out' : 'Money in';
+  const toFrom = t.direction === 'out' ? 'to' : 'from';
+  const events = d.timeline.filter((e) => e.system !== 'books');
+  const last = events[events.length - 1];
+  const found = ['bank', 'gateway', 'wallet'].filter((k) => sys[k].records.length);
+
+  // Plain facts only. Judging what they mean is the agent's job (Stage 2).
+  const facts = [];
+  facts.push(found.length
+    ? [`i-ok`, 'check', `Found in ${found.map((k) => PT.RAIL[k].name).join(' and ')}.`]
+    : ['i-danger', 'x', 'No provider has any record of this payment.']);
+  if (found.some((k) => sys[k].records.some((r) => r.match === 'likely')))
+    facts.push(['i-warn', 'alert', 'Some records are likely matches, not exact references. Check the amount and name.']);
+  if (last) {
+    const lt = toneOf(last);
+    facts.push([`i-${lt === 'ok' ? 'ok' : lt === 'danger' ? 'danger' : 'warn'}`, 'clock',
+      `Last report: ${PT.RAIL[last.system].name} said “${PT.words(last.stage)}” on ${PT.words(last.kind)} ${last.ref}, ${PT.ago(last.at, d.now)} ago.`]);
+  }
+  facts.push(['i-dim', 'book', `Your books say “${PT.words(t.internal_status)}”.`]);
+
+  const evidence = [
+    evRow('books', 'Your books', `<div class="rec">
+        <div class="ref">${PT.esc(t.txn_id)}${t.invoice_id ? ' · ' + PT.esc(t.invoice_id) : ''}</div>
+        <div>${PT.money(t.amount)} ${toFrom} ${PT.esc(cp.name)}${t.dest_bank ? ' at ' + PT.esc(t.dest_bank) + ' · ' + PT.esc(t.dest_account) : ''}</div>
+        <div class="small">Recorded ${PT.dateTime(t.created_at)} by ${PT.esc(t.created_by)}${t.note ? ' · “' + PT.esc(t.note) + '”' : ''}</div>
+        <div style="display:flex;gap:6px;margin-top:8px">${statusTag(t.internal_status)}</div></div>`, ''),
+    evRow('bank', 'Harbor Bank', sys.bank.records.length ? sys.bank.records.map((r) => bankRec(r, t)).join('') : '<span class="small">No matching record.</span>',
+      sys.bank.records.length ? '' : '<span class="tag">None</span>'),
+    evRow('gateway', 'Gatewise', (sys.gateway.records.length ? sys.gateway.records.map((r) => chargeRec(r, t)).join('') + sys.gateway.payouts.map(payoutRec).join('') : '<span class="small">No matching record.</span>'),
+      sys.gateway.records.length ? '' : '<span class="tag">None</span>'),
+    evRow('wallet', 'MoWallet', sys.wallet.records.length ? sys.wallet.records.map((r) => walletRec(r, t)).join('') : '<span class="small">No matching record.</span>',
+      sys.wallet.records.length ? '' : '<span class="tag">None</span>'),
+  ].join('');
+
+  const tl = d.timeline.map((e) => {
+    const sysName = PT.RAIL[e.system].name;
+    const cls = e.system === 'books' ? 'ok' : toneOf(e);
+    return `<li><span class="dot ${cls}"></span><time>${PT.dateTime(e.at)} · ${sysName}${e.match === 'linked' ? ' · ' + PT.esc(PT.words(e.kind)) : ''}</time>
+      <b>${PT.esc(PT.cap(e.stage))}${e.code ? ' · <span class="mono">' + PT.esc(e.code) + '</span>' : ''}</b>
+      ${e.message ? `<span>${PT.esc(e.message)}</span>` : ''}
+      ${e.match === 'likely' ? '<span class="tag info" style="margin-left:6px">Likely</span>' : ''}</li>`;
+  }).join('') + `<li><span class="dot now"></span><time>${PT.dateTime(d.now)}</time><b>Now</b>${last ? `<span>${PT.ago(last.at, d.now)} since the last report</span>` : ''}</li>`;
+
+  const question = t.direction === 'out'
+    ? `Has ${PT.esc(cp.name)} received the ${PT.money(t.amount)}?`
+    : `Where is the ${PT.money(t.amount)} from ${PT.esc(cp.name)}?`;
+
+  document.getElementById('result').innerHTML = `
+    <div class="card reveal in">
+      <div class="res-head">
+        <div>
+          <p class="eyebrow">${PT.esc(t.txn_id)} · ${dirWord} · ${PT.RAIL[t.rail].label}</p>
+          <h2 class="h2" style="margin-top:12px">${PT.esc(cp.name)}</h2>
+          <p class="small" style="margin-top:6px">${cp.kind === 'supplier' ? 'Supplier' : 'Customer'} · ${PT.esc(cp.email || '')} · ${PT.esc(cp.phone || '')}</p>
+        </div>
+        <div style="text-align:right">
+          <div class="small" style="margin-bottom:6px">${t.direction === 'out' ? 'You sent' : 'You expect'}</div>
+          <div class="res-amt">${PT.money(t.amount)}</div>
+        </div>
+      </div>
+      <dl class="kv">
+        <div><dt>Books say</dt><dd>${statusTag(t.internal_status)}</dd></div>
+        <div><dt>Recorded</dt><dd>${PT.dateTime(t.created_at)}</dd></div>
+        <div><dt>Invoice</dt><dd class="mono">${PT.esc(t.invoice_id || '—')}</dd></div>
+        <div><dt>Checked</dt><dd>${PT.dateTime(d.now)} <span class="tag ok" style="margin-left:4px">Live</span></dd></div>
+      </dl>
+    </div>
+
+    <div class="res-grid" style="margin-top:20px">
+      <div style="display:grid;gap:20px;min-width:0">
+        <div class="card">
+          <p class="eyebrow dim">The question</p>
+          <p class="question">${question}</p>
+          <ul class="checks" style="margin-top:16px">
+            ${facts.map(([c, i, txt]) => `<li>${ic(i, c)}<span>${PT.esc(txt)}</span></li>`).join('')}
+          </ul>
+          <div class="verdict-wait"><span class="tag info" style="margin-right:8px">Stage 2</span>The agent's verdict goes here: where the money is, whether it's really late, why, and what to do.</div>
+        </div>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+            <b class="h3">Evidence, system by system</b>
+            <span class="small">${found.length} of 3 providers have it</span>
+          </div>
+          <div class="ev-list" style="margin-top:6px">${evidence}</div>
+        </div>
+      </div>
+      <aside class="card">
+        <b class="h3">Timeline</b>
+        <p class="small" style="margin:4px 0 14px">${d.timeline.length} events, oldest first</p>
+        <ol class="tl">${tl}</ol>
+      </aside>
+    </div>`;
+}
+
+async function run(raw) {
+  const err = document.getElementById('err');
+  const out = document.getElementById('result');
+  const id = (raw || '').trim();
+  err.hidden = true;
+  if (!id) { err.textContent = 'Enter a transaction ID, like TXN111696.'; err.hidden = false; return; }
+  out.innerHTML = '<div class="skeleton"></div>';
+  try {
+    const d = await PT.api('/api/trace/' + encodeURIComponent(id));
+    document.getElementById('q').value = d.txn.txn_id;
+    history.replaceState(null, '', '/investigate?id=' + encodeURIComponent(d.txn.txn_id));
+    document.title = d.txn.txn_id + ' · Investigate · PayTrace';
+    render(d);
+    out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (e) {
+    out.innerHTML = '';
+    err.textContent = e.message;
+    err.hidden = false;
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  hydrateIcons();
+  document.getElementById('f').addEventListener('submit', (e) => { e.preventDefault(); run(document.getElementById('q').value); });
+  PT.api('/api/cases').then((cases) => {
+    document.getElementById('quick').innerHTML = cases.slice(0, 15)
+      .filter((c, i, a) => a.findIndex((x) => x.title === c.title) === i)
+      .map((c) => `<button type="button" data-id="${PT.esc(c.txn_id)}" title="${PT.esc(c.title)}">${PT.esc(c.txn_id)}</button>`).join('');
+    document.querySelectorAll('#quick button').forEach((b) => b.addEventListener('click', () => run(b.dataset.id)));
+  }).catch(() => {});
+  const id = new URLSearchParams(location.search).get('id');
+  if (id) { document.getElementById('q').value = id; run(id); }
+});
+</script>
+</body>
+</html>
