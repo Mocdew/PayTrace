@@ -109,3 +109,18 @@ def cause(code: str | None) -> dict | None:
     return dict(code=code, **c) if c else dict(code=code, title=code.replace("_", " ").capitalize(),
                                                 explain="The provider returned this status code.",
                                                 fix="Contact the provider for details.")
+
+
+# What each bank's own transaction IDs look like, as printed on its customers' receipts. Public
+# knowledge (it's on every receipt that bank issues), used by the receipt checker.
+BANK_REF_FORMATS: dict[str, tuple[str, str]] = {
+    "Summit Bank": (r"SMB\d{9}", "SMB followed by 9 digits"),
+    "Riverside Bank": (r"RVB\d{11}", "RVB, the date (YYMMDD), then 5 digits"),
+    "Crest Bank": (r"CRT-[A-Z0-9]{4}-\d{4}", "CRT-XXXX-1234"),
+    "Pioneer Bank": (r"PNR\d{10}", "PNR followed by 10 digits"),
+    "Lakeshore Bank": (r"LK\d{12}", "LK, the date (YYYYMMDD), then 4 digits"),
+}
+# Banks that put the payment date inside the transaction ID: (where the date starts, its format).
+BANK_REF_DATES: dict[str, tuple[int, str]] = {"Riverside Bank": (3, "%y%m%d"), "Lakeshore Bank": (2, "%Y%m%d")}
+WALLET_REF_FORMAT = (r"MW\d{9}", "MW followed by 9 digits")
+FREE_MAIL_DOMAINS = {"quickmail.example", "freemail.example", "inboxly.example"}

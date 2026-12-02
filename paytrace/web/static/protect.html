@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protect · PayTrace</title>
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/styles.css">
+<script>try{var t=localStorage.getItem('pt-theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<main id="main">
+  <section class="page-top" style="padding-bottom:48px">
+    <div class="wrap">
+      <p class="eyebrow">Protect</p>
+      <h1 class="h1" style="margin-top:14px;max-width:15em">Catch it before the money moves. <span class="muted-head">Not after.</span></h1>
+      <p class="lede">Three checks to run before you pay a bill, ship an order on a customer's "I've paid", or change a supplier's bank details because an email asked you to.</p>
+      <div class="watch" id="watch">
+        <div class="skeleton" style="min-height:220px"></div><div class="skeleton" style="min-height:220px"></div><div class="skeleton" style="min-height:220px"></div>
+      </div>
+      <div id="twice"></div>
+    </div>
+  </section>
+
+  <section class="wrap" style="padding-bottom:24px">
+    <div class="tabs" role="tablist" aria-label="Protection checks">
+      <button type="button" role="tab" id="t-pay" aria-controls="p-pay" aria-selected="true" data-tab="pay">Before you pay <span class="count" id="c-pay"></span></button>
+      <button type="button" role="tab" id="t-receipt" aria-controls="p-receipt" aria-selected="false" data-tab="receipt">Check a receipt <span class="count" id="c-receipt"></span></button>
+      <button type="button" role="tab" id="t-change" aria-controls="p-change" aria-selected="false" data-tab="change">Bank-detail change <span class="count" id="c-change"></span></button>
+    </div>
+
+    <!-- 1. Before you pay -->
+    <div class="pgrid" id="p-pay" role="tabpanel" aria-labelledby="t-pay">
+      <div class="card">
+        <b class="h3">Is this bill safe to pay?</b>
+        <p class="small" style="margin-top:4px">PayTrace checks whether it's already paid or on its way, whether it's a copy of another bill, and where the money would go.</p>
+        <form id="f-bill" autocomplete="off" style="margin-top:22px">
+          <label class="field-label" for="bill">Bill number</label>
+          <div class="search" style="margin-top:0">
+            <input class="input" id="bill" placeholder="e.g. BILL-5396" spellcheck="false">
+            <button class="btn btn-light" type="submit">Check <span data-i="arrow"></span></button>
+          </div>
+        </form>
+        <p class="or">or a payment with no bill</p>
+        <form id="f-pay" autocomplete="off">
+          <div class="form-grid">
+            <div class="full"><label class="field-label" for="pay-sup">Supplier</label><select class="input sm" id="pay-sup" required><option value="">Choose…</option></select></div>
+            <div><label class="field-label" for="pay-amt">Amount ($)</label><input class="input sm" id="pay-amt" inputmode="decimal" placeholder="3150.00" required></div>
+            <div><label class="field-label" for="pay-ref">Their invoice number <span class="small">(optional)</span></label><input class="input sm" id="pay-ref" placeholder="e.g. IS06668"></div>
+            <div><label class="field-label" for="pay-bank">Pay to bank <span class="small">(if not on file)</span></label><select class="input sm" id="pay-bank"><option value="">Account on file</option></select></div>
+            <div><label class="field-label" for="pay-acct">Account number</label><input class="input sm" id="pay-acct" inputmode="numeric" placeholder="Account on file"></div>
+          </div>
+          <div class="form-actions"><button class="btn btn-dark sm" type="submit">Check this payment</button></div>
+        </form>
+        <p class="eyebrow dim" style="margin-top:30px">Try a demo</p>
+        <div class="quick" id="q-pay"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><b class="h3">Bills waiting to be paid</b><span class="small" id="n-bills"></span></div>
+        <p class="small" style="margin-top:4px">Every bill your books mark unpaid, checked now.</p>
+        <div class="inbox" id="l-bills"><div class="skeleton" style="min-height:200px;margin-top:10px"></div></div>
+      </div>
+    </div>
+
+    <!-- 2. Receipt checker -->
+    <div class="pgrid" id="p-receipt" role="tabpanel" aria-labelledby="t-receipt" hidden>
+      <div class="card">
+        <b class="h3">A customer says "I've paid"</b>
+        <p class="small" style="margin-top:4px">Paste the text of the receipt they sent. PayTrace checks it could be real, then looks for the money at Harbor Bank or MoWallet.</p>
+        <form id="f-receipt" autocomplete="off" style="margin-top:22px">
+          <label class="field-label" for="rc-text">Receipt</label>
+          <textarea class="input" id="rc-text" spellcheck="false" placeholder="Paste the receipt here: bank name, transaction ID, date, amount, from, to…"></textarea>
+          <div class="form-grid">
+            <div><label class="field-label" for="rc-order">For order <span class="small">(optional)</span></label><input class="input sm" id="rc-order" placeholder="INV-23467 or TXN111724" spellcheck="false"></div>
+            <div style="display:flex;align-items:flex-end"><button class="btn btn-light sm" type="submit" style="width:100%">Check receipt <span data-i="arrow"></span></button></div>
+          </div>
+        </form>
+        <p class="small" style="margin-top:14px">Photos of receipts come later, when an AI that can read images is plugged in. For now, paste the text.</p>
+        <p class="eyebrow dim" style="margin-top:26px">Try a demo</p>
+        <div class="quick" id="q-receipt"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><b class="h3">Receipts customers sent</b><span class="small" id="n-receipts"></span></div>
+        <p class="small" style="margin-top:4px">Every proof of payment in the inbox, newest first.</p>
+        <div class="inbox" id="l-receipts"><div class="skeleton" style="min-height:200px;margin-top:10px"></div></div>
+      </div>
+    </div>
+
+    <!-- 3. Bank-detail change -->
+    <div class="pgrid" id="p-change" role="tabpanel" aria-labelledby="t-change" hidden>
+      <div class="card">
+        <b class="h3">"We've changed our bank details"</b>
+        <p class="small" style="margin-top:4px">Fill in what the email says. PayTrace checks the sender, asks Harbor Bank who really holds the new account, and reads the email for warning signs.</p>
+        <form id="f-change" autocomplete="off">
+          <div class="form-grid">
+            <div class="full"><label class="field-label" for="ch-sup">Says it's from</label><select class="input sm" id="ch-sup" required><option value="">Choose a supplier…</option></select></div>
+            <div class="full"><label class="field-label" for="ch-from">Sender's email address</label><input class="input sm" id="ch-from" type="email" placeholder="accounts@…" required spellcheck="false"></div>
+            <div><label class="field-label" for="ch-bank">New bank</label><select class="input sm" id="ch-bank" required></select></div>
+            <div><label class="field-label" for="ch-acct">New account number</label><input class="input sm" id="ch-acct" inputmode="numeric" required></div>
+            <div class="full"><label class="field-label" for="ch-name">Account name the email gives <span class="small">(optional)</span></label><input class="input sm" id="ch-name"></div>
+            <div class="full"><label class="field-label" for="ch-body">The email <span class="small">(optional, paste it in)</span></label><textarea class="input" id="ch-body" style="min-height:140px"></textarea></div>
+          </div>
+          <div class="form-actions"><button class="btn btn-light sm" type="submit">Check this request <span data-i="arrow"></span></button></div>
+        </form>
+        <p class="eyebrow dim" style="margin-top:26px">Try a demo</p>
+        <div class="quick" id="q-change"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><b class="h3">Bank-detail emails</b><span class="small" id="n-changes"></span></div>
+        <p class="small" style="margin-top:4px">Requests to change a supplier's bank details, newest first.</p>
+        <div class="inbox" id="l-changes"><div class="skeleton" style="min-height:200px;margin-top:10px"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="result" class="wrap" aria-live="polite"></section>
+</main>
+
+<dialog id="letter" class="letter" aria-labelledby="letter-title">
+  <div class="letter-head">
+    <p class="eyebrow" id="letter-title">Drafted letter</p>
+    <dl id="letter-meta"></dl>
+  </div>
+  <pre id="letter-body"></pre>
+  <div class="letter-foot">
+    <button class="btn btn-ghost sm" type="button" id="letter-close">Close</button>
+    <button class="btn btn-light sm" type="button" id="letter-copy"><span data-i="copy"></span> Copy text</button>
+  </div>
+</dialog>
+
+<script>
+const ic = (n, cls = '') => `<span class="${cls}" style="display:inline-grid">${PT.ICONS[n]}</span>`;
+const BANKS = ['Summit Bank', 'Riverside Bank', 'Crest Bank', 'Pioneer Bank', 'Lakeshore Bank'];
+const TAGS = {
+  pay: { stop: ['danger', "Don't pay"], wait: ['warn', "Don't pay again"], check: ['warn', 'Check first'], info: ['ok', 'Safe to pay'], ok: ['ok', 'Safe to pay'] },
+  receipt: { real: ['ok', 'Real'], real_short: ['warn', 'Real, short'], wait: ['info', 'Not here yet'], not_found: ['danger', 'Not found'],
+    edited: ['danger', 'Edited'], reused: ['danger', 'Reused'], impossible: ['danger', 'Impossible'], reversed: ['danger', 'Reversed'], unreadable: ['info', 'Unreadable'] },
+  change: { stop: ['danger', 'Fraud'], phone: ['warn', 'Phone first'], fine: ['ok', 'Looks genuine'] },
+};
+const tag = (kind, code) => { const [c, t] = TAGS[kind][code] || ['info', code]; return `<span class="tag ${c}">${PT.esc(t)}</span>`; };
+const AICON = { good: ['check', 'i-ok'], warn: ['alert', 'i-warn'], bad: ['x', 'i-danger'], info: ['dot', 'i-dim'] };
+let LETTER = null;
+let TAB = 'pay';
+
+function hydrateIcons(root = document) {
+  root.querySelectorAll('[data-i]:empty').forEach((el) => { el.innerHTML = PT.ICONS[el.dataset.i] || ''; el.style.display = 'inline-grid'; });
+}
+
+/* ---------- watchlist ---------- */
+
+function watchCard(tab, label, total, rows) {
+  return `<button type="button" class="wcard" data-tab="${tab}">
+    <span class="eyebrow dim">${label}</span>
+    <span class="wnum">${total}</span>
+    <ul>${rows.map(([n, text, tone]) => `<li class="t-${tone}"><span class="pip"></span><b>${n}</b>${PT.esc(text)}</li>`).join('')}</ul>
+  </button>`;
+}
+
+async function loadWatch() {
+  try {
+    const w = await PT.api('/api/protect/watchlist');
+    const b = w.bills, r = w.receipts, c = w.changes;
+    document.getElementById('watch').innerHTML =
+      watchCard('pay', 'Bills waiting to be paid', b.total, [
+        [b.stop.length, 'already paid, or a copy: don\'t pay', 'danger'],
+        [b.wait.length, 'already on their way: don\'t pay again', 'warn'],
+        [b.check.length, 'need a quick check first', 'info'],
+      ])
+      + watchCard('receipt', 'Receipts, last 14 days', r.total, [
+        [r.bad.length, 'don\'t match any money', 'danger'],
+        [r.wait.length, 'money not here yet', 'warn'],
+        [r.total - r.bad.length - r.wait.length, 'real, money arrived', 'ok'],
+      ])
+      + watchCard('change', 'Bank-detail emails waiting', c.total, [
+        [c.stop.length, 'look like fraud', 'danger'],
+        [c.phone.length, 'need a phone call first', 'warn'],
+        [c.total - c.stop.length - c.phone.length, 'look genuine', 'ok'],
+      ]);
+    document.getElementById('c-pay').textContent = b.stop.length + b.wait.length + b.check.length || '';
+    document.getElementById('c-receipt').textContent = r.bad.length || '';
+    document.getElementById('c-change').textContent = c.stop.length + c.phone.length || '';
+    document.querySelectorAll('.wcard').forEach((el) => el.addEventListener('click', () => {
+      setTab(el.dataset.tab);
+      document.querySelector('.tabs').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }));
+    document.getElementById('twice').innerHTML = w.paid_twice.map((d) => `<div class="strip">${PT.ICONS.alert}<span>
+      <b>${PT.esc(d.bill_id)} to ${PT.esc(d.supplier)} has been paid twice</b> (${PT.money(d.amount)} each) and one payment is still on its way, so it may still be stoppable.
+      ${d.txns.map((t) => `<a href="/investigate?id=${encodeURIComponent(t)}" class="mono">${PT.esc(t)}</a>`).join(' · ')}</span></div>`).join('');
+  } catch (e) {
+    document.getElementById('watch').innerHTML = `<p class="err">${PT.esc(e.message)}</p>`;
+  }
+}
+
+/* ---------- lists ---------- */
+
+const LISTS = {};
+async function loadList(kind) {
+  if (LISTS[kind]) return LISTS[kind];
+  LISTS[kind] = fillList(kind);
+  return LISTS[kind];
+}
+
+async function fillList(kind) {
+  const cfg = {
+    pay: ['/api/protect/bills', 'l-bills', 'n-bills', (x) => `<button type="button" class="rrow" data-run="pay" data-ref="${PT.esc(x.id)}">
+      <span class="mono small" style="color:var(--fg)">${PT.esc(x.id)}</span><span class="who">${PT.esc(x.supplier)}</span><span class="amt">${PT.money(x.amount)}</span>
+      <span class="sub"><span class="mono">${PT.esc(x.supplier_ref || '')}</span> · due ${PT.date(x.due_at)} ${tag('pay', x.verdict.code)}</span></button>`, 'bills'],
+    receipt: ['/api/protect/receipts', 'l-receipts', 'n-receipts', (x) => `<button type="button" class="rrow" data-run="receipt" data-ref="${PT.esc(x.id)}">
+      <span class="mono small" style="color:var(--fg)">${PT.esc(x.id)}</span><span class="who">${PT.esc(x.customer || '—')}</span><span class="amt">${x.amount ? PT.money(x.amount) : ''}</span>
+      <span class="sub">${PT.dateTime(x.received_at)} · ${PT.esc(x.provider || '')} · <span class="mono">${PT.esc(x.invoice_id || '')}</span> ${tag('receipt', x.verdict.code)}</span></button>`, 'receipts'],
+    change: ['/api/protect/changes', 'l-changes', 'n-changes', (x) => `<button type="button" class="rrow" data-run="change" data-ref="${PT.esc(x.id)}">
+      <span class="mono small" style="color:var(--fg)">${PT.esc(x.id)}</span><span class="who">${PT.esc(x.supplier)}</span><span class="amt small" style="font-weight:500">${PT.esc(x.new_bank)}</span>
+      <span class="sub">${PT.dateTime(x.received_at)} · <span class="mono">${PT.esc(x.from_email)}</span> ${tag('change', x.verdict.code)}${x.status === 'acted_on' ? ' <span class="tag">acted on</span>' : ''}</span></button>`, 'emails'],
+  }[kind];
+  const [url, listId, countId, row, noun] = cfg;
+  try {
+    const items = await PT.api(url);
+    document.getElementById(listId).innerHTML = items.map(row).join('') || '<p class="body-2">Nothing here.</p>';
+    document.getElementById(countId).textContent = `${items.length} ${noun}`;
+  } catch (e) {
+    LISTS[kind] = null;
+    document.getElementById(listId).innerHTML = `<p class="err">${PT.esc(e.message)}</p>`;
+  }
+}
+
+/* ---------- result pieces ---------- */
+
+function verdictCard(eyebrow, title, sub, question, v, findings, kv) {
+  const vIcon = { good: 'check', bad: 'alert', warn: 'alert', info: 'clock' }[v.tone] || 'dot';
+  const list = findings.filter((x) => (x.tone || x.state) !== 'info' || x.detail).filter((x) => x.detail !== v.detail || !x.detail);
+  return `<div class="card">
+    <div class="res-head"><div>
+      <p class="eyebrow">${eyebrow}</p>
+      <h2 class="h2" style="margin-top:12px">${PT.esc(title)}</h2>
+      ${sub ? `<p class="small" style="margin-top:6px">${sub}</p>` : ''}
+    </div></div>
+    ${kv ? `<dl class="kv">${kv.map(([k, val]) => `<div><dt>${k}</dt><dd>${val}</dd></div>`).join('')}</dl>` : ''}
+    <p class="question" style="margin-top:26px">${question}</p>
+    <div class="verdict t-${PT.tone(v.tone)}">${ic(vIcon)}<div><b>${PT.esc(v.headline)}</b><p>${PT.esc(v.detail)}</p></div></div>
+    ${list.length ? `<ul class="checks" style="margin-top:16px">${list.map((x) => {
+      const [n, c] = AICON[x.tone || x.state] || AICON.info;
+      return `<li>${ic(n, c)}<span><b style="font-weight:500;color:var(--fg)">${PT.esc(x.title)}.</b> ${PT.esc(x.detail)}</span></li>`;
+    }).join('')}</ul>` : ''}
+  </div>`;
+}
+
+function actionsCard(actions, letter) {
+  LETTER = letter;
+  return `<div class="card">
+    <div class="card-head"><b class="h3">What to do</b>${actions.length ? `<span class="small">${actions.length} step${actions.length > 1 ? 's' : ''}</span>` : ''}</div>
+    <ol class="numlist" style="margin-top:10px">${actions.map((a) => `<li><div>
+      <b>${PT.esc(a.title)}${a.urgent ? ' <span class="tag danger" style="margin-left:6px;vertical-align:2px">Do first</span>' : ''}</b>
+      ${a.detail ? `<span>${PT.esc(a.detail)}</span>` : ''}</div></li>`).join('')}</ol>
+    ${letter ? `<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:18px;padding-top:18px;border-top:1px solid var(--line)">
+      <button class="btn btn-gold sm" type="button" id="open-letter">${PT.ICONS.send} Read the drafted letter</button>
+      <span class="small">To ${PT.esc(letter.to)}. Nothing is sent: copy it into your email.</span></div>` : ''}
+  </div>`;
+}
+
+function stepsCard(steps) {
+  return `<aside class="card">
+    <b class="h3">How PayTrace checked</b>
+    <p class="small" style="margin-top:4px">Every check, in order. No AI service is called: it all runs here.</p>
+    <ol class="steps">${steps.map((s, i) => `<li><span class="si mono small">${i + 1}</span>
+      <div><b>${PT.esc(s.title)}</b><span>${PT.esc(s.detail)}</span></div><time></time></li>`).join('')}</ol>
+  </aside>`;
+}
+
+function layout(main, steps) {
+  document.getElementById('result').innerHTML = `<div class="res-grid" style="padding-bottom:96px">
+    <div style="display:grid;gap:20px;min-width:0">${main}</div>${stepsCard(steps)}</div>`;
+  const ob = document.getElementById('open-letter');
+  if (ob) ob.addEventListener('click', openLetter);
+}
+
+/* ---------- the three results ---------- */
+
+function renderPay(r) {
+  const b = r.bill, s = r.supplier, isNew = b.id === 'this payment';
+  const kv = [
+    ['Their invoice', b.supplier_ref ? `<span class="mono">${PT.esc(b.supplier_ref)}</span>` : '—'],
+    ['Issued', isNew ? '—' : PT.dateTime(b.issued_at)],
+    ['Due', b.due_at ? PT.dateTime(b.due_at) : '—'],
+    ['Books say', isNew ? '—' : `<span class="tag ${b.status === 'paid' ? 'ok' : 'warn'}">${PT.esc(b.status)}</span>`],
+  ];
+  const related = r.related.length ? `<div class="card">
+    <div class="card-head"><b class="h3">Payments already made</b><span class="small">${r.related.length} found</span></div>
+    <div class="rlist">${r.related.map((x) => `<a class="rrow" href="/investigate?id=${encodeURIComponent(x.txn_id)}">
+      <span class="mono small" style="color:var(--fg)">${PT.esc(x.txn_id)}</span><span class="who">${PT.esc(x.invoice_id)}</span><span class="amt">${PT.money(x.amount)}</span>
+      <span class="sub">${PT.dateTime(x.created_at)} · by ${PT.esc(x.created_by)} <span class="tag ${PT.tone(x.tone)}">${PT.esc(x.location)}</span></span></a>`).join('')}</div>
+    <p class="small" style="margin-top:12px">Open one to investigate it in full.</p></div>` : '';
+  layout(verdictCard(`${isNew ? 'New payment' : PT.esc(b.id)} · Before you pay`, s.name,
+    `Supplier · account on file ${PT.esc(s.bank)} ···${PT.esc(String(s.account).slice(-4))} · ${PT.esc(s.phone)}`,
+    `Should you pay ${PT.money(b.amount)}${isNew ? ` to ${PT.esc(s.name)}` : ` for ${PT.esc(b.id)}`}?`, r.verdict, r.findings, kv)
+    + actionsCard(r.actions, r.letter) + related, r.steps);
+}
+
+function renderReceipt(r) {
+  const f = r.fields, c = r.customer, inv = r.invoice;
+  const kv = [
+    ['Bank', PT.esc(f.provider || '—')],
+    ['Transaction ID', f.ref ? `<span class="mono">${PT.esc(f.ref)}</span>` : '—'],
+    ['Sent', f.sent_at ? PT.dateTime(f.sent_at) : '—'],
+    ['Amount', f.amount ? PT.money(f.amount) : '—'],
+  ];
+  const read = [['From', [f.from_name, f.from_acct ? '···' + String(f.from_acct).slice(-4) : f.from_phone].filter(Boolean).join(' · ')],
+    ['To', [f.to_name, f.to_acct || f.to_phone].filter(Boolean).join(' · ')], ['Reference', f.reference],
+    ['Fee / total', f.fee != null ? `${PT.money(f.fee)} / ${f.total != null ? PT.money(f.total) : '—'}` : null], ['Status', f.status]].filter(([, v]) => v);
+  const text = r.receipt ? r.receipt.text : document.getElementById('rc-text').value;
+  layout(verdictCard(`${r.receipt ? PT.esc(r.receipt.id) + ' · ' : ''}Receipt check`, c ? c.name : (f.from_name || 'Unknown sender'),
+    `${c ? 'Customer · ' + PT.esc(c.email) : 'Sender not found in your customers'}${r.receipt ? ' · received ' + PT.dateTime(r.receipt.received_at) : ''}`,
+    inv ? `Has ${PT.esc(c ? c.name : 'the customer')} really paid ${PT.esc(inv.id)} (${PT.money(inv.amount)})?` : 'Is this receipt real, and is the money here?',
+    r.verdict, r.checks, kv)
+    + actionsCard(r.actions, r.letter)
+    + `<div class="card"><b class="h3">The receipt</b>
+      <dl class="kv" style="grid-template-columns:repeat(${Math.min(read.length, 3)},minmax(0,1fr))">${read.map(([k, v]) => `<div><dt>${k}</dt><dd>${PT.esc(v)}</dd></div>`).join('')}</dl>
+      <pre class="paper">${PT.esc(text)}</pre></div>`, r.steps);
+}
+
+function renderChange(r) {
+  const s = r.supplier, a = r.asked, q = r.request;
+  const row = (k, onFile, asked) => `<div class="k">${k}</div><div>${PT.esc(onFile)}</div><div class="${onFile !== asked ? 'diff' : ''}">${PT.esc(asked)}</div>`;
+  const emailDomain = (e) => String(e || '').split('@').pop();
+  const paid = r.paid && r.paid.length ? `<div class="strip" style="margin-top:0">${PT.ICONS.alert}<span><b>Money has already gone to this account:</b>
+    ${r.paid.map((p) => `<a class="mono" href="/investigate?id=${encodeURIComponent(p.txn_id)}">${PT.esc(p.txn_id)}</a> (${PT.money(p.amount)}, ${PT.dateTime(p.created_at)})`).join(', ')}</span></div>` : '';
+  layout(paid + verdictCard(`${q ? PT.esc(q.id) + ' · ' : ''}Bank-detail change`, s.name,
+    `Supplier · on file: ${PT.esc(s.email)} · ${PT.esc(s.phone)}`,
+    `Did ${PT.esc(s.name)} really send this?`, r.verdict, r.findings, null)
+    + actionsCard(r.actions, r.letter)
+    + `<div class="card"><b class="h3">On file vs. the email</b>
+      <div class="versus"><div class="h"></div><div class="h">On file</div><div class="h">The email</div>
+        ${row('Email', s.email, a.from_email)}${row('Domain', emailDomain(s.email), emailDomain(a.from_email))}
+        ${row('Bank', s.bank, a.new_bank)}${row('Account', '···' + String(s.account).slice(-4), '···' + String(a.new_account).slice(-4))}</div>
+      ${q ? `<p class="eyebrow dim" style="margin-top:24px">The email · ${PT.dateTime(q.received_at)}</p>
+      <pre class="paper">From: ${PT.esc(q.from_name)} &lt;${PT.esc(q.from_email)}&gt;\nSubject: ${PT.esc(q.subject)}\n\n${PT.esc(q.body)}</pre>` : ''}</div>`, r.steps);
+}
+
+/* ---------- running checks ---------- */
+
+async function run(kind, ref, body) {
+  const out = document.getElementById('result');
+  out.innerHTML = '<div class="skeleton" style="margin-bottom:96px"></div>';
+  out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  try {
+    let r;
+    if (kind === 'pay') r = body ? await PT.api('/api/protect/pay', body) : await PT.api('/api/protect/bill/' + encodeURIComponent(ref));
+    if (kind === 'receipt') r = body ? await PT.api('/api/protect/receipt', body) : await PT.api('/api/protect/receipt/' + encodeURIComponent(ref));
+    if (kind === 'change') r = body ? await PT.api('/api/protect/change', body) : await PT.api('/api/protect/change/' + encodeURIComponent(ref));
+    if (ref) history.replaceState(null, '', `/protect?tab=${kind}&id=${encodeURIComponent(ref)}`);
+    if (kind === 'pay') { if (ref) document.getElementById('bill').value = ref; renderPay(r); }
+    if (kind === 'receipt') {
+      if (r.receipt) { document.getElementById('rc-text').value = r.receipt.text; document.getElementById('rc-order').value = r.invoice ? r.invoice.id : ''; }
+      renderReceipt(r);
+    }
+    if (kind === 'change') renderChange(r);
+    document.title = `${ref || 'Check'} · Protect · PayTrace`;
+    await loadList(kind);
+    out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (e) {
+    out.innerHTML = `<div class="card" style="margin-bottom:96px"><p class="err" style="margin:0">${PT.esc(e.message)}</p></div>`;
+  }
+}
+
+function setTab(tab) {
+  TAB = tab;
+  document.querySelectorAll('.tabs [role=tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
+  ['pay', 'receipt', 'change'].forEach((t) => { document.getElementById('p-' + t).hidden = t !== tab; });
+  loadList(tab);
+}
+
+/* ---------- letter popup ---------- */
+
+function openLetter() {
+  if (!LETTER) return;
+  document.getElementById('letter-meta').innerHTML = `<dt>To</dt><dd>${PT.esc(LETTER.to)}</dd><dt>Subject</dt><dd><b style="font-weight:600">${PT.esc(LETTER.subject)}</b></dd>`;
+  document.getElementById('letter-body').textContent = LETTER.body;
+  document.getElementById('letter').showModal();
+}
+
+async function copyLetter(e) {
+  const btn = e.currentTarget;
+  try { await navigator.clipboard.writeText(`To: ${LETTER.to}\nSubject: ${LETTER.subject}\n\n${LETTER.body}`); btn.lastChild.textContent = ' Copied'; }
+  catch (err) { btn.lastChild.textContent = ' Select and copy'; }
+  setTimeout(() => { btn.lastChild.textContent = ' Copy text'; }, 1600);
+}
+
+/* ---------- wiring ---------- */
+
+document.addEventListener('DOMContentLoaded', () => {
+  hydrateIcons();
+  document.querySelectorAll('.tabs [role=tab]').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
+  document.querySelector('.tabs').addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    const tabs = ['pay', 'receipt', 'change'];
+    const next = tabs[(tabs.indexOf(TAB) + (e.key === 'ArrowRight' ? 1 : 2)) % 3];
+    setTab(next); document.getElementById('t-' + next).focus();
+  });
+  document.querySelector('main').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-run]');
+    if (b) run(b.dataset.run, b.dataset.ref);
+  });
+
+  document.getElementById('f-bill').addEventListener('submit', (e) => {
+    e.preventDefault();
+    let v = document.getElementById('bill').value.trim().toUpperCase().replace(/\s+/g, '');
+    if (/^\d+$/.test(v)) v = 'BILL-' + v;
+    if (/^BILL\d/.test(v)) v = v.replace('BILL', 'BILL-');
+    if (v) run('pay', v);
+  });
+  document.getElementById('f-pay').addEventListener('submit', (e) => {
+    e.preventDefault();
+    run('pay', null, {
+      supplier_id: document.getElementById('pay-sup').value,
+      amount: parseFloat(document.getElementById('pay-amt').value.replace(/[$,\s]/g, '')) || 0,
+      supplier_ref: document.getElementById('pay-ref').value || null,
+      bank: document.getElementById('pay-bank').value || null,
+      account: document.getElementById('pay-acct').value || null,
+    });
+  });
+  document.getElementById('f-receipt').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const text = document.getElementById('rc-text').value.trim();
+    if (!text) { document.getElementById('rc-text').focus(); return; }
+    history.replaceState(null, '', '/protect?tab=receipt');
+    run('receipt', null, { text, order: document.getElementById('rc-order').value || null });
+  });
+  document.getElementById('f-change').addEventListener('submit', (e) => {
+    e.preventDefault();
+    history.replaceState(null, '', '/protect?tab=change');
+    run('change', null, {
+      supplier_id: document.getElementById('ch-sup').value, from_email: document.getElementById('ch-from').value,
+      new_bank: document.getElementById('ch-bank').value, new_account: document.getElementById('ch-acct').value,
+      account_name: document.getElementById('ch-name').value || null, body: document.getElementById('ch-body').value,
+    });
+  });
+
+  const dlg = document.getElementById('letter');
+  document.getElementById('letter-close').addEventListener('click', () => dlg.close());
+  document.getElementById('letter-copy').addEventListener('click', copyLetter);
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+
+  const bankOpts = BANKS.map((b) => `<option>${b}</option>`).join('');
+  document.getElementById('pay-bank').insertAdjacentHTML('beforeend', bankOpts);
+  document.getElementById('ch-bank').innerHTML = bankOpts;
+  PT.api('/api/protect/suppliers').then((sups) => {
+    const opts = sups.map((s) => `<option value="${PT.esc(s.id)}">${PT.esc(s.name)}</option>`).join('');
+    document.getElementById('pay-sup').insertAdjacentHTML('beforeend', opts);
+    document.getElementById('ch-sup').insertAdjacentHTML('beforeend', opts);
+  }).catch(() => {});
+  PT.api('/api/protect/demo').then((demo) => {
+    for (const kind of ['pay', 'receipt', 'change']) {
+      document.getElementById('q-' + kind).innerHTML = demo.filter((d) => d.feature === kind)
+        .map((d) => `<button type="button" data-run="${kind}" data-ref="${PT.esc(d.ref)}" title="${PT.esc(d.story)}">${PT.esc(d.title)}</button>`).join('');
+    }
+  }).catch(() => {});
+
+  loadWatch();
+  const params = new URLSearchParams(location.search);
+  const tab = ['pay', 'receipt', 'change'].includes(params.get('tab')) ? params.get('tab') : 'pay';
+  setTab(tab);
+  if (params.get('id')) run(tab, params.get('id'));
+});
+</script>
+</body>
+</html>

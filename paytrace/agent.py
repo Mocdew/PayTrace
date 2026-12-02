@@ -24,6 +24,7 @@ from . import knowledge
 from .linking import Linker
 from .sim.calendar import add_business_days, is_business_day, next_business_day, processing_start
 from .store import Store
+from .text import invoice_key, name_check
 from .timing import Timing
 
 PROVIDER = {"bank": "Harbor Bank", "gateway": "Gatewise", "wallet": "MoWallet"}
@@ -201,6 +202,15 @@ class Investigator:
         a["journey"].sort(key=lambda j: (j["at"] is None, j["at"] or datetime.max))
         return a
 
+    def copy_bills(self, bill_id: str) -> list[str]:
+        """Other bills from the same supplier with the same invoice number (a copy or reminder)."""
+        bill = self.store.invoices.get(bill_id)
+        key = invoice_key(bill.get("supplier_ref")) if bill else ""
+        if not key:
+            return []
+        return [b["id"] for b in self.store.bills_by_party[bill["counterparty_id"]]
+                if b["id"] != bill_id and invoice_key(b["supplier_ref"]) == key]
+
     def _rail_name(self, txn: dict) -> str:
         return {"bank": "bank transfer", "gateway": "card (Gatewise)", "wallet": "mobile money (MoWallet)"}[txn["rail"]]
 
@@ -350,11 +360,15 @@ class Investigator:
                                f"their account on file has changed since.")
         elif txn["dest_account"] and txn["dest_account"] != cp["account_no"]:
             emailed = "email" in (txn["note"] or "").lower()
+            holder = s.name_check.get((dest, txn["dest_account"]))
+            check = name_check(name, holder)
             a["alerts"].append(dict(
                 code="account_mismatch", tone="bad",
                 title="Sent to a different account than the one on file",
                 detail=f"You paid account …{txn['dest_account'][-4:]} at {dest}, but {name}'s account on file is "
                        f"…{cp['account_no'][-4:]} at {cp['bank_name']}."
+                       + (f" Harbor Bank's name check says that account belongs to {holder}." if check == "no_match"
+                          else f" {dest} has no such account." if check == "no_account" else "")
                        + (" The note says the details were changed by email - a classic fraud trick (business "
                           "email compromise)." if emailed else "")))
 
@@ -591,12 +605,16 @@ class Investigator:
         if a["timing"]:
             steps.append(dict(title="Compared with your payment history", detail=a["timing"]["text"]))
 
-        # Other payments for the same bill / invoice
-        siblings = [t for t in s.ledger_by_invoice.get(txn["invoice_id"], []) if t["txn_id"] != txn_id]
+        # Other payments for the same bill / invoice - including bills that are copies of it (same supplier
+        # invoice number under a different bill number).
+        copies = self.copy_bills(txn["invoice_id"]) if txn["direction"] == "out" else []
+        siblings = [t for b in [txn["invoice_id"]] + copies for t in s.ledger_by_invoice.get(b, [])
+                    if t["txn_id"] != txn_id]
         related = []
         for t in sorted(siblings, key=lambda t: t["created_at"]):
             sa = self.assess(t)
-            related.append(dict(txn_id=t["txn_id"], created_at=t["created_at"], created_by=t["created_by"],
+            related.append(dict(txn_id=t["txn_id"], invoice_id=t["invoice_id"], created_at=t["created_at"],
+                                created_by=t["created_by"],
                                 amount=t["amount"], rail=t["rail"], location=sa["location"]["headline"],
                                 tone=sa["location"]["tone"], code=sa["location"]["code"]))
         if txn["direction"] == "out" and related:
@@ -607,10 +625,18 @@ class Investigator:
                 both_landed = d["code"] == "delivered" and loc["code"] == "delivered"
                 a["alerts"].insert(0, dict(
                     code="paid_twice", tone="bad", title=f"This bill has been paid twice",
-                    detail=f"{d['txn_id']} for the same {txn['invoice_id']} ({money(d['amount'])}) was also sent on "
-                           f"{when(d['created_at'])} by {d['created_by']} - {d['location'][0].lower() + d['location'][1:]}. "
+                    detail=(f"{d['txn_id']} for the same {txn['invoice_id']} ({money(d['amount'])})"
+                            if d["invoice_id"] == txn["invoice_id"] else
+                            f"The supplier sent invoice {inv['supplier_ref']} twice, as {txn['invoice_id']} and "
+                            f"{d['invoice_id']}, and both were paid. {d['txn_id']} ({money(d['amount'])})")
+                           + f" was also sent on {when(d['created_at'])} by {d['created_by']} - "
+                           f"{d['location'][0].lower() + d['location'][1:]}. "
                            + ("Both payments reached the supplier." if both_landed else
                               "Both payments have left your account.")))
+        if copies:
+            steps.append(dict(title="Looked for copies of this bill",
+                              detail=f"{', '.join(copies)} carr{'ies' if len(copies) == 1 else 'y'} the same supplier "
+                                     f"invoice number ({inv['supplier_ref']})."))
         steps.append(dict(title=f"Checked for other payments for {txn['invoice_id']}",
                           detail=("None found." if not related else
                                   "; ".join(f"{r['txn_id']} ({money(r['amount'])}, {when(r['created_at'])}): "
@@ -835,8 +861,9 @@ class Investigator:
                          f"Please contact us as soon as possible." + self._sign())
 
     def _letter_duplicate(self, txn, cp, dupe) -> dict:
-        return dict(to=f"{cp['name']} <{cp['email']}>", subject=f"Duplicate payment for {txn['invoice_id']}",
-                    body=f"Hello,\n\nWe paid {txn['invoice_id']} twice by mistake:\n\n"
+        ref = (self.store.invoices.get(txn["invoice_id"]) or {}).get("supplier_ref") or txn["invoice_id"]
+        return dict(to=f"{cp['name']} <{cp['email']}>", subject=f"Duplicate payment for invoice {ref}",
+                    body=f"Hello,\n\nWe paid your invoice {ref} twice by mistake:\n\n"
                          f"  {txn['txn_id']}: {money(txn['amount'])} on {when(txn['created_at'])}\n"
                          f"  {dupe['txn_id']}: {money(dupe['amount'])} on {when(dupe['created_at'])}\n\n"
                          f"Please refund one payment, or confirm you'll hold it as credit against our next invoice."
