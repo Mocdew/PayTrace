@@ -188,7 +188,7 @@ class Investigator:
         a["location"].update(position=pos, back=back, nodes=self._nodes(txn))
         if a["location"]["code"] == "delivered" and any(x["code"] == "account_mismatch" for x in a["alerts"]):
             a["location"]["nodes"][2] = "Unknown account"
-            a["location"].update(tone="bad", headline=f"Delivered - but not to {cp['name']}'s account on file",
+            a["location"].update(tone="bad", headline=f"Delivered — but not to {cp['name']}'s account on file",
                                  detail=a["location"]["detail"] + " That account may belong to a fraudster.")
             for j in a["journey"]:  # the bank's "credited" is true, but not to the person we meant to pay
                 if j["system"] == "bank" and j["title"].startswith(f"Credited to {cp['name']}"):
@@ -252,14 +252,14 @@ class Investigator:
         slow = self._late(took, exp)
         a["timing"] = dict(status="late_done" if slow else "done", elapsed_h=took, p50_h=exp.p50_h, p90_h=exp.p90_h,
                            text=f"Took {dur(took)}. {label} usually take {dur(exp.p50_h)}"
-                                f"{' - this one was unusually slow' if slow else ''}.")
+                                f"{' — this one was unusually slow' if slow else ''}.")
 
     # ---------------------------------------------------------- outgoing bank
     def _out_bank(self, a: dict) -> None:
         s, txn, cp, link = self.store, a["txn"], a["party"], a["link"]
         if not link or not link.ref:
             a["location"] = dict(code="not_found", headline="GTBank has no record of this payment",
-                                 detail="It's in your books, but it never reached the bank - it may not have been "
+                                 detail="It's in your books, but it never reached the bank — it may not have been "
                                         "submitted.")
             a["cause"] = dict(code="not_submitted", title="Never reached the bank",
                               explain="The payment exists in your books only.",
@@ -278,7 +278,7 @@ class Investigator:
             "rejected": ("Declined by GTBank", "bad"),
             "debited": ("Money left your account", "done"),
             "sent_to_network": (f"Sent to {dest}", "done"),
-            "beneficiary_pending": (f"{dest} not available - transfer pending", "warn"),
+            "beneficiary_pending": (f"{dest} not available — transfer pending", "warn"),
             "credited_at_beneficiary": (f"Credited to {name} at {dest}", "good"),
             "rejected_by_beneficiary": (f"Rejected by {dest}", "bad"),
             "returned": ("Reversed to your account", "warn"),
@@ -292,7 +292,7 @@ class Investigator:
         code_of = lambda stage: st[stage]["code"] if stage in st else None  # noqa: E731
 
         if "rejected" in st:
-            a["location"] = dict(code="not_sent", headline="Still in your account - the payment was refused",
+            a["location"] = dict(code="not_sent", headline="Still in your account — the payment was refused",
                                  detail=f"GTBank declined it on {when(st['rejected']['at'])} before any money moved.")
             a["cause"] = knowledge.cause(code_of("rejected"))
         elif "returned" in st:
@@ -305,7 +305,7 @@ class Investigator:
             a["cause"] = knowledge.cause(code_of("rejected_by_beneficiary"))
         elif "rejected_by_beneficiary" in st:
             exp_back = st["rejected_by_beneficiary"]["at"] + timedelta(hours=24)
-            a["location"] = dict(code="returning", headline="Refused - being reversed to you",
+            a["location"] = dict(code="returning", headline="Refused — being reversed to you",
                                  detail=f"{dest} refused it on {when(st['rejected_by_beneficiary']['at'])}. Failed "
                                         f"transfers are normally reversed within 24 hours (by {when(exp_back)}).")
             a["cause"] = knowledge.cause(code_of("rejected_by_beneficiary"))
@@ -322,24 +322,24 @@ class Investigator:
         elif "sent_to_network" in st:
             sent = st["sent_to_network"]["at"]
             self._timing(a, "bank_out", dest, sent, f"Transfers to {dest}")
-            a["location"] = dict(code="in_transit", headline=f"Left your account - waiting for {dest}",
+            a["location"] = dict(code="in_transit", headline=f"Left your account — waiting for {dest}",
                                  detail=f"Sent on {when(sent)}. {dest} hasn't confirmed crediting {name} yet.",
                                  tone="bad" if a["late"] else "info")
             if a["late"]:
                 a["cause"] = knowledge.cause("91" if "beneficiary_pending" in st else "no_confirmation")
             a["journey"].append(dict(
                 at=None, system="bank", title=f"Credited to {name} at {dest}", state="late" if a["late"] else "waiting",
-                detail=(f"overdue - normally done by {when(a['timing']['expected_by'])}" if a["late"] and a["timing"]
+                detail=(f"overdue — normally done by {when(a['timing']['expected_by'])}" if a["late"] and a["timing"]
                         else f"expected by {when(a['timing']['expected_by'])}" if a["timing"] else None)))
         elif "held" in st and "released" not in st:
-            a["location"] = dict(code="on_hold", headline="Still in your account - on hold",
+            a["location"] = dict(code="on_hold", headline="Still in your account — on hold",
                                  detail=f"GTBank paused it for a compliance check on {when(st['held']['at'])}.")
             a["cause"] = knowledge.cause("COMPLIANCE_REVIEW")
         elif "debited" in st or "released" in st:
             a["location"] = dict(code="leaving", headline="Leaving your account now",
                                  detail="GTBank is sending it out.")
         else:
-            a["location"] = dict(code="queued", headline="Still in your account - queued at GTBank",
+            a["location"] = dict(code="queued", headline="Still in your account — queued at GTBank",
                                  detail=f"Submitted {when(txn['created_at'])}; GTBank hasn't started it yet. "
                                         f"NIP transfers normally go out within seconds, any time of day.")
         # Does the destination match the supplier's account on file? An account the supplier was
@@ -360,7 +360,7 @@ class Investigator:
                        f"…{cp['account_no'][-4:]} at {cp['bank_name']}."
                        + (f" The NIBSS name enquiry says that account belongs to {holder}." if check == "no_match"
                           else f" {dest} has no such account." if check == "no_account" else "")
-                       + (" The note says the details were changed by email - a classic fraud trick (business "
+                       + (" The note says the details were changed by email — a classic fraud trick (business "
                           "email compromise)." if emailed else "")))
 
     # ---------------------------------------------------------- incoming bank
@@ -376,7 +376,7 @@ class Investigator:
             if link and link.closest:
                 c = link.closest
                 a["follow"].append(f"Closest record at GTBank: {c['ref']} ({money(c['amount'])}, "
-                                   f"{c['confidence']:.0%} match) - not similar enough to be this payment.")
+                                   f"{c['confidence']:.0%} match) — not similar enough to be this payment.")
             a["journey"].append(dict(at=None, system="bank", title="Arrives in your GTBank account",
                                      state="late" if a["late"] else "waiting",
                                      detail=("overdue" if a["late"] else
@@ -410,7 +410,7 @@ class Investigator:
             a["cause"] = a["cause"] or knowledge.cause("fee_deducted" if fee else "wrong_amount")
             a["alerts"].append(dict(code="amount_mismatch", tone="warn", title="Amount doesn't match the invoice",
                                     detail=f"Received {money(line['amount'])} for {txn['invoice_id']} of "
-                                           f"{money(txn['amount'])} - {'short' if diff > 0 else 'over'} by "
+                                           f"{money(txn['amount'])} — {'short' if diff > 0 else 'over'} by "
                                            f"{money(abs(diff))}" + (" (looks like a bank fee)." if fee else ".")))
 
     # ---------------------------------------------------------------- gateway
@@ -449,11 +449,11 @@ class Investigator:
                          line["booked_at"])
             for e in s.events_for("bank", line["bank_ref"]):
                 self._event(a, "bank", e, "Settlement arrived in your GTBank account", "good",
-                            f"{money(line['amount'])} - this payment's share is {money(ch['net'])} after the "
+                            f"{money(line['amount'])} — this payment's share is {money(ch['net'])} after the "
                             f"{money(ch['fee'])} Paystack fee")
         cap = st.get("captured")
         if "declined" in st:
-            a["location"] = dict(code="never_taken", headline="Payment failed - card declined",
+            a["location"] = dict(code="never_taken", headline="Payment failed — card declined",
                                  detail="No money was taken from the customer.")
             a["cause"] = knowledge.cause(st["declined"]["code"])
         elif "charged_back" in st:
@@ -486,7 +486,7 @@ class Investigator:
             due = datetime.combine(add_business_days(base, 1), time(9))  # Paystack settles the next business day
             late = self.now > due + timedelta(days=1)
             a["late"] = late
-            a["location"] = dict(code="at_gateway", headline="Charged - waiting for Paystack to settle it",
+            a["location"] = dict(code="at_gateway", headline="Charged — waiting for Paystack to settle it",
                                  detail=f"Paystack settles card payments the next business day. Expected in your "
                                         f"account on {day(due)}.", tone="bad" if late else "info")
             a["timing"] = dict(status="late" if late else "on_track", expected_by=due,
@@ -496,7 +496,7 @@ class Investigator:
             a["journey"].append(dict(at=None, system="bank", title="Settlement arrives in your GTBank account",
                                      state="late" if late else "waiting", detail=f"expected {day(due)}"))
         else:
-            a["location"] = dict(code="pending", headline="Card authorised - not yet charged", detail="")
+            a["location"] = dict(code="pending", headline="Card authorised — not yet charged", detail="")
         if "disputed" in st and "charged_back" not in st:
             a["alerts"].append(dict(code="disputed", tone="warn", title="The customer has disputed this charge",
                                     detail=f"Opened {when(st['disputed']['at'])}. Paystack may take the money back "
@@ -516,7 +516,7 @@ class Investigator:
         evs = s.events_for("wallet", w["wallet_ref"])
         st = {e["stage"]: e for e in evs}
         titles = {"initiated": ("Payment started on OPay", "done"),
-                  "pending": ("Pending - waiting for network confirmation", "warn"),
+                  "pending": ("Pending — waiting for network confirmation", "warn"),
                   "completed": ("Delivered to the supplier's wallet" if out else "Received in your OPay", "good"),
                   "failed": ("Payment failed", "bad"), "reversed": ("Reversed", "bad")}
         for e in evs:
@@ -524,12 +524,12 @@ class Investigator:
             self._event(a, "wallet", e, title, state)
         if "failed" in st:
             a["location"] = dict(code="not_sent" if out else "never_taken",
-                                 headline="Payment failed - nothing was sent" if out else "Payment failed",
+                                 headline="Payment failed — nothing was sent" if out else "Payment failed",
                                  detail=f"OPay refused it on {when(st['failed']['at'])}.")
             a["cause"] = knowledge.cause(st["failed"]["code"])
         elif "reversed" in st:
             a["location"] = dict(code="returned" if out else "taken_back",
-                                 headline="Reversed - back in your wallet" if out else "Reversed - money went back to "
+                                 headline="Reversed — back in your wallet" if out else "Reversed — money went back to "
                                                                                        "the customer",
                                  detail=f"OPay reversed it on {when(st['reversed']['at'])}.")
             a["cause"] = knowledge.cause("AUTO_REVERSAL")
@@ -577,7 +577,7 @@ class Investigator:
                               detail=f"Matched {link.ref} with {link.confidence:.0%} confidence: "
                                      + "; ".join(link.reasons) + "."))
         else:
-            steps.append(dict(title=f"Searched {provider} - no matching record",
+            steps.append(dict(title=f"Searched {provider} — no matching record",
                               detail="Compared every record around that time by reference, name, account, amount "
                                      "and timing. Nothing matched."))
         others = [p for k, p in PROVIDER.items() if k != txn["rail"]]
@@ -620,7 +620,7 @@ class Investigator:
                             if d["invoice_id"] == txn["invoice_id"] else
                             f"The supplier sent invoice {inv['supplier_ref']} twice, as {txn['invoice_id']} and "
                             f"{d['invoice_id']}, and both were paid. {d['txn_id']} ({money(d['amount'])})")
-                           + f" was also sent on {when(d['created_at'])} by {d['created_by']} - "
+                           + f" was also sent on {when(d['created_at'])} by {d['created_by']} — "
                            f"{d['location'][0].lower() + d['location'][1:]}. "
                            + ("Both payments reached the supplier." if both_landed else
                               "Both payments have left your account.")))
@@ -640,7 +640,7 @@ class Investigator:
                                     detail=f"They mark this as paid, but the payment shows: {loc['headline'][0].lower()}{loc['headline'][1:]}. "
                                            f"{txn['invoice_id']} should be treated as unpaid."))
         elif books == "completed" and loc["code"] not in ARRIVED and txn["direction"] == "out":
-            a["alerts"].append(dict(code="books_early", tone="warn", title="Your books say paid - the supplier "
+            a["alerts"].append(dict(code="books_early", tone="warn", title="Your books say paid — the supplier "
                                                                            "doesn't have it yet",
                                     detail="The bill was marked paid when the money left your account, but it "
                                            "hasn't been credited to the supplier."))
@@ -685,23 +685,23 @@ class Investigator:
             return dict(tone="bad", headline=cause["title"] if cause else loc["headline"],
                         detail=cause["explain"] if cause else loc["detail"])
         if a["late"]:
-            return dict(tone="bad", headline="Late - this is not normal",
+            return dict(tone="bad", headline="Late — this is not normal",
                         detail=a["timing"]["text"] if a["timing"] else (cause["explain"] if cause else ""))
         warn = [x for x in a["alerts"] if x["tone"] == "warn"]
         if loc["code"] in ARRIVED:
             if warn:
                 return dict(tone="warn", headline=f"Arrived, but: {warn[0]['title'].lower()}", detail=warn[0]["detail"])
-            return dict(tone="good", headline="All good - " + ("delivered" if a["txn"]["direction"] == "out"
+            return dict(tone="good", headline="All good — " + ("delivered" if a["txn"]["direction"] == "out"
                                                                 else "received"),
                         detail=a["timing"]["text"] if a["timing"] else loc["detail"])
         if loc["code"] in ("on_hold", "held_at_gateway"):
             return dict(tone="warn", headline=cause["title"] if cause else "On hold",
                         detail=cause["explain"] if cause else loc["detail"])
         if loc["code"] == "not_arrived":
-            return dict(tone="info", headline="Not here yet - but still within the normal time",
+            return dict(tone="info", headline="Not here yet — but still within the normal time",
                         detail=(a["timing"]["text"] if a["timing"] else "") +
                                " Don't release goods until it arrives.")
-        return dict(tone="info", headline="On its way - nothing to worry about yet",
+        return dict(tone="info", headline="On its way — nothing to worry about yet",
                     detail=a["timing"]["text"] if a["timing"] else loc["detail"])
 
     # ============================================================ next steps
@@ -737,12 +737,12 @@ class Investigator:
                 act(f"Let {name} know it's being traced")
                 letter = letter or self._letter_trace(txn, cp, ref, a)
             elif "paid_twice" not in alerts:
-                act("Nothing to do - wait", f"Expected by {when(a['timing']['expected_by'])}." if a["timing"] else "")
+                act("Nothing to do — wait", f"Expected by {when(a['timing']['expected_by'])}." if a["timing"] else "")
                 act("Don't resend", "It's on its way; resending would pay the bill twice.")
         elif code == "queued":
             act("Nothing to do", loc["detail"])
         elif code == "leaving":
-            act("Nothing to do - GTBank is sending it now")
+            act("Nothing to do — GTBank is sending it now")
         elif code == "on_hold":
             act("Wait for the compliance check", "Usually cleared within 1-2 business days.")
             act("Call GTBank if it's not cleared in 2 business days")
@@ -756,7 +756,7 @@ class Investigator:
             if txn["internal_status"] == "completed":
                 act(f"Mark {inv} as unpaid in your books")
         elif code == "delivered" and txn["direction"] == "out" and not acts:
-            act(f"Nothing to do - {name} has been paid")
+            act(f"Nothing to do — {name} has been paid")
             act("If they say they haven't received it, send them proof", "The letter below has the bank details "
                 "they need to find it.")
             letter = letter or self._letter_proof(txn, cp, a)
@@ -775,13 +775,13 @@ class Investigator:
                 act("Contact Paystack about the missing settlement", f"Transaction {ref}.", urgent=True)
                 letter = letter or self._letter_gateway(txn, cp, ref, "payout_late")
             else:
-                act("Nothing to do - Paystack will settle it", loc["detail"])
+                act("Nothing to do — Paystack will settle it", loc["detail"])
         elif code == "held_at_gateway":
             act("Get your proof of delivery ready", "Paystack usually asks for it during a risk review.")
             act("Ask Paystack when the review will finish")
             letter = letter or self._letter_gateway(txn, cp, ref, "held")
         elif code == "payout_in_transit":
-            act("Nothing to do - the settlement is on its way", loc["detail"])
+            act("Nothing to do — the settlement is on its way", loc["detail"])
         elif code == "not_arrived":
             act("Don't release the goods yet", "No provider has received this money.", urgent=a["late"])
             if a["late"]:
@@ -795,9 +795,9 @@ class Investigator:
                 act("Contact OPay if still pending after a few hours")
                 letter = letter or self._letter_wallet(txn, cp, ref)
             else:
-                act("Wait a moment - OPay usually confirms within a minute")
+                act("Wait a moment — OPay usually confirms within a minute")
         elif code in ("in_your_bank", "in_your_wallet") and not acts:
-            act("Nothing to do - the money is yours")
+            act("Nothing to do — the money is yours")
         if "amount_mismatch" in alerts:
             act(cause["fix"] if cause else "Ask the customer about the difference")
             letter = letter or self._letter_amount(txn, cp, a)
@@ -814,7 +814,7 @@ class Investigator:
 
     def _letter_trace(self, txn, cp, ref, a) -> dict:
         sent = next((j["at"] for j in a["journey"] if j["title"].startswith("Sent to")), txn["created_at"])
-        return dict(to="GTBank - Payments Support", subject=f"Trace request: payment {ref}",
+        return dict(to="GTBank — Payments Support", subject=f"Trace request: payment {ref}",
                     body=f"Hello,\n\nPlease trace the following outgoing payment. It left our account but the "
                          f"beneficiary has not received it.\n\n"
                          f"  Session ID:          {ref}\n  Amount:              {money(txn['amount'])}\n"
@@ -827,7 +827,7 @@ class Investigator:
 
     def _letter_proof(self, txn, cp, a) -> dict:
         done = next((j["at"] for j in a["journey"] if j["title"].startswith("Credited")), None)
-        return dict(to=f"{cp['name']} <{cp['email']}>", subject=f"Payment for {txn['invoice_id']} - proof of payment",
+        return dict(to=f"{cp['name']} <{cp['email']}>", subject=f"Payment for {txn['invoice_id']} — proof of payment",
                     body=f"Hello,\n\nOur payment for {txn['invoice_id']} was credited to your account. Details to "
                          f"help your bank find it:\n\n  Amount:        {money(txn['amount'])}\n"
                          f"  Credited:      {when(done) if done else '-'}\n  Your bank:     {txn['dest_bank']}\n"
@@ -843,7 +843,7 @@ class Investigator:
                          f"never change bank details based on email alone." + self._sign())
 
     def _letter_recall(self, txn, cp, ref) -> dict:
-        return dict(to="GTBank - Fraud Team (URGENT)", subject=f"URGENT: recall request for payment {ref}",
+        return dict(to="GTBank — Fraud Team (URGENT)", subject=f"URGENT: recall request for payment {ref}",
                     body=f"Hello,\n\nWe believe the following payment was sent to a fraudster's account after our "
                          f"supplier's email was impersonated. Please attempt an urgent recall.\n\n"
                          f"  Session ID:       {ref}\n  Amount:           {money(txn['amount'])}\n"
@@ -876,7 +876,7 @@ class Investigator:
                     body=f"Hello {cp['name'].split()[0]},\n\nThanks for your payment for {txn['invoice_id']}. We "
                          f"received {money(got)}, but the invoice total is {money(txn['amount'])}.\n\n"
                          + (f"Could you please send the remaining {money(diff)}?" if diff > 0 else
-                            f"You overpaid by {money(-diff)} - would you like a refund or a credit?") + self._sign())
+                            f"You overpaid by {money(-diff)} — would you like a refund or a credit?") + self._sign())
 
     def _letter_gateway(self, txn, cp, ref, kind) -> dict:
         subject = {"held": f"When will transaction {ref} be settled?",

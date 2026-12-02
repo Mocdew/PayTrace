@@ -37,8 +37,22 @@
 let ROWS = [];
 let FILTER = 'all';
 
+// Short status words for the pill; the full sentence stays in its tooltip.
+const STATUS = { good: 'Done', info: 'On its way', warn: 'Held up', bad: 'Needs action' };
+
+// Rows arrive newest first. Keep one row per payment (its latest report) and count the rest.
+function group(rows) {
+  const by = new Map();
+  rows.forEach((r) => {
+    const g = by.get(r.txn_id);
+    if (g) { g.count += 1; g.first = r.opened_at; } else by.set(r.txn_id, { ...r, count: 1, first: r.opened_at });
+  });
+  return [...by.values()];
+}
+
 function draw() {
-  const rows = ROWS.filter((r) => FILTER === 'all' || (FILTER === 'bad' ? ['bad', 'warn'].includes(r.tone) : r.direction === FILTER));
+  const groups = group(ROWS);
+  const rows = groups.filter((r) => FILTER === 'all' || (FILTER === 'bad' ? ['bad', 'warn'].includes(r.tone) : r.direction === FILTER));
   const el = document.getElementById('list');
   if (!ROWS.length) {
     el.innerHTML = `<b class="h3">No investigations yet</b>
@@ -46,14 +60,17 @@ function draw() {
       <a class="btn btn-light sm" href="/investigate">Investigate a payment ${PT.ICONS.arrow}</a>`;
     return;
   }
-  el.innerHTML = `<div class="card-head"><b class="h3">${rows.length} saved investigation${rows.length === 1 ? '' : 's'}</b>
-      <span class="small">Newest first</span></div>
+  const n = rows.length;
+  el.innerHTML = `<div class="card-head"><b class="h3">${n} payment${n === 1 ? '' : 's'} investigated</b>
+      <span class="small">${ROWS.length} saved report${ROWS.length === 1 ? '' : 's'} · newest first</span></div>
     <div class="rlist">${rows.map((r) => `<a class="rrow" href="/investigate?case=${r.id}">
-      <span class="mono small" style="color:var(--fg)">#${r.id} · ${PT.esc(r.txn_id)}</span>
+      <span class="mono small" style="color:var(--fg)">${PT.esc(r.txn_id)}</span>
       <span class="who">${PT.esc(r.headline)}</span>
       <span class="amt">${PT.money(r.amount)}</span>
-      <span class="sub">${PT.esc(r.counterparty)} · ${r.direction === 'out' ? 'Money out' : 'Money in'} · searched “${PT.esc(r.query)}” · ${PT.dateTime(r.opened_at)}
-        <span class="tag ${PT.tone(r.tone)}">${PT.esc(r.location)}</span></span>
+      <span class="sub"><span class="tag ${PT.tone(r.tone)}" title="${PT.esc(r.location)}">${STATUS[r.tone] || PT.cap(r.tone)}</span>
+        ${PT.esc(r.counterparty)} · ${r.direction === 'out' ? 'Money out' : 'Money in'} · ${r.count > 1
+          ? `checked ${r.count} times, last ${PT.dateTime(r.opened_at)}`
+          : `checked ${PT.dateTime(r.opened_at)}`}</span>
     </a>`).join('') || '<p class="small" style="margin-top:14px">None match this filter.</p>'}</div>`;
   PT.reveal(el, '.rrow');
 }

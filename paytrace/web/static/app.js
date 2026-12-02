@@ -63,13 +63,16 @@ const PT = (() => {
       <header class="site-header">
         <div class="wrap">
           <a class="brand" href="/" aria-label="PayTrace home"><span class="coin">P</span><span class="brand-name">PayTrace</span></a>
-          <nav class="nav" aria-label="Main">${links}</nav>
+          <nav class="nav" id="pt-nav" aria-label="Main">${links}</nav>
           <div class="header-end">
             <span class="clock mono" id="pt-clock">${nowText ? 'Now · ' + esc(nowText) : ''}</span>
             <span class="pill-warn" title="All payments are simulated">Simulated</span>
             <button class="icon-btn" id="pt-theme" type="button" aria-label="Change theme">
               <svg class="moon" width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M13.5 9.6A5.8 5.8 0 016.4 2.5a5.8 5.8 0 107.1 7.1z"/></svg>
               <svg class="sun" width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.3M8 13.2v1.3M1.5 8h1.3M13.2 8h1.3M3.4 3.4l.9.9M11.7 11.7l.9.9M3.4 12.6l.9-.9M11.7 4.3l.9-.9"/></svg>
+            </button>
+            <button class="icon-btn menu-btn" id="pt-menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="pt-nav">
+              <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/></svg>
             </button>
           </div>
         </div>
@@ -80,6 +83,7 @@ const PT = (() => {
     return `<footer class="site"><div class="wrap">
       <span>PayTrace is a portfolio demo on a simulated Nigerian shop. GTBank, Paystack, OPay and the other banks named here are real companies with no connection to it: every transaction, failure, outage and receipt is invented and says nothing about how they actually perform.</span>
       <span class="mono">Simulated data · ₦ NGN</span>
+      <span class="credit">Built by <a href="https://github.com/Mocdew">Erinfolami Olumide</a> · <a href="https://github.com/Mocdew/PayTrace">Source code on GitHub</a></span>
     </div></footer>`;
   }
 
@@ -159,6 +163,12 @@ const PT = (() => {
       }
       setTheme(html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
     });
+    // Phone menu: the button opens and closes the links; Escape or a tap elsewhere closes them.
+    const head = document.querySelector('.site-header'), menu = document.getElementById('pt-menu');
+    const openMenu = (on) => { head.classList.toggle('open', on); menu.setAttribute('aria-expanded', String(on)); };
+    menu.addEventListener('click', (e) => { e.stopPropagation(); openMenu(!head.classList.contains('open')); });
+    document.addEventListener('click', (e) => { if (!head.contains(e.target)) openMenu(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && head.classList.contains('open')) { openMenu(false); menu.focus(); } });
     reveal();
     api('/api/meta').then((m) => {
       const c = document.getElementById('pt-clock');

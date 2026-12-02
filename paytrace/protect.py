@@ -287,11 +287,11 @@ class Protector:
                                  f"{t['txn_id']} ({money(t['amount'])}, sent {when(t['created_at'])} by "
                                  f"{t['created_by']}) was {st['text']}."))
             elif st["code"] == "in_flight" and st.get("late"):
-                f.append(finding("wait", "Already sent - running late",
+                f.append(finding("wait", "Already sent — running late",
                                  f"{t['txn_id']} was {st['text']}. Paying again won't speed it up: it would pay the "
                                  f"bill twice. Ask GTBank to trace it instead."))
             elif st["code"] == "in_flight":
-                f.append(finding("wait", "Already sent - on its way",
+                f.append(finding("wait", "Already sent — on its way",
                                  f"{t['txn_id']} ({money(t['amount'])}) was {st['text']}. Paying again would pay the "
                                  f"bill twice."))
             else:
@@ -330,7 +330,7 @@ class Protector:
                 f.append(finding("wait", f"A copy of {o['id']}, which is already being paid",
                                  f"{same}. {t['txn_id']} for it was {st['text']}."))
             else:
-                f.append(finding("check", f"Same invoice as {o['id']} - pay only one",
+                f.append(finding("check", f"Same invoice as {o['id']} — pay only one",
                                  f"{same}. Neither has been paid yet. They're the same invoice sent twice."))
         window = min(10.0, 0.5 * self.cadence(sup["id"]))
         lookalikes = [b for b in others if b not in copies and abs(b["amount"] - bill["amount"]) < 0.005
@@ -388,9 +388,9 @@ class Protector:
         headline = {"stop": "Don't pay", "wait": "Don't pay again", "check": "Check before you pay",
                     "info": "Safe to pay", "ok": "Safe to pay"}[level]
         if level in ("stop", "wait", "check") and first:
-            headline += f" - {first['title'][0].lower() + first['title'][1:]}"
+            headline += f" — {first['title'][0].lower() + first['title'][1:]}"
         elif failed and not live:
-            headline = "Safe to pay again - once the problem is fixed"
+            headline = "Safe to pay again — once the problem is fixed"
         detail = first["detail"] if first and level != "ok" and level != "info" else (
             f"Not paid yet, no copies, and it goes to {name}'s account on file ({bank} ···{acct[-4:]}).")
         if level == "info":
@@ -431,7 +431,7 @@ class Protector:
                     f"a drafted proof-of-payment letter.")
         elif level == "stop":
             act("Don't pay to this account", first["detail"] if first else "", urgent=True)
-            act(f"Call {name} on {sup['phone']}", "The number you already had - not one from an email.")
+            act(f"Call {name} on {sup['phone']}", "The number you already had — not one from an email.")
         elif level == "wait":
             going = next((t for t, st in mine if st["code"] in ("in_flight", "unknown")), None)
             late = any(x["title"].endswith("running late") for x in f)
@@ -578,7 +578,7 @@ class Protector:
                 other = next((b for b, (p, _) in knowledge.BANK_REF_FORMATS.items() if re.fullmatch(p, f["ref"])), None)
                 impossible.append((f"Not a real {f['provider']} " + ("transaction number" if wallet else "session ID"),
                                    f"{f['provider']} uses {desc}; “{f['ref']}” isn't"
-                                   + (f" - it starts with {other}'s code." if other else ".")))
+                                   + (f" — it starts with {other}'s code." if other else ".")))
             elif pattern and f["provider"] in knowledge.BANK_REF_DATES and f["sent_at"]:
                 start, fmt = knowledge.BANK_REF_DATES[f["provider"]]
                 n = len(datetime(2026, 1, 1).strftime(fmt))
@@ -649,7 +649,7 @@ class Protector:
                 elif not wallet and arrived and arrived < f["sent_at"] - timedelta(minutes=5):
                     add("bad", "The date has been changed",
                         f"The receipt says it was sent {when(f['sent_at'])}, but this money arrived on "
-                        f"{when(arrived)} - before that.")
+                        f"{when(arrived)} — before that.")
             diff = round(f["amount"] - rec["amount"], 2)
             if abs(diff) >= 0.01:
                 if not wallet and diff in region.NIP_FEES:
@@ -701,7 +701,7 @@ class Protector:
                 add("info", "Sent a moment ago", "OPay usually confirms within a minute. Check again shortly.")
                 return "wait"
             add("bad", "OPay payments arrive within a minute",
-                f"It says it was sent {when(f['sent_at'])} - {dur(hours_between(f['sent_at'], now))} ago.")
+                f"It says it was sent {when(f['sent_at'])} — {dur(hours_between(f['sent_at'], now))} ago.")
             return "not_found"
         bank = f["provider"]
         exp = self.inv.timing.expect("bank_out", bank)
@@ -752,16 +752,16 @@ class Protector:
         first_warn = next((c for c in checks if c["state"] == "warn"), None)
         amt = money(f["amount"]) if f["amount"] else ""
         headline, text = {
-            "real": ("Real - the money is in your account",
+            "real": ("Real — the money is in your account",
                      next((c["detail"] for c in checks if c["title"].startswith("Found it")), "")),
-            "real_short": ("Real - but a little less arrived", first_warn["detail"] if first_warn else ""),
+            "real_short": ("Real — but a little less arrived", first_warn["detail"] if first_warn else ""),
             "wait": ("Looks real, but the money isn't here yet",
                      next((c["detail"] for c in reversed(checks) if c["state"] in ("info", "warn")), "")),
             "not_found": ("Can't find this payment", first_bad["detail"] if first_bad else ""),
             "edited": ("This receipt has been changed", first_bad["detail"] if first_bad else ""),
             "reused": ("This receipt has already been used", first_bad["detail"] if first_bad else ""),
             "impossible": ("This receipt can't be genuine", first_bad["detail"] if first_bad else ""),
-            "reversed": ("The payment was reversed - no money arrived", first_bad["detail"] if first_bad else ""),
+            "reversed": ("The payment was reversed — no money arrived", first_bad["detail"] if first_bad else ""),
             "unreadable": ("Couldn't read this receipt", detail or ""),
         }[code]
         acts: list[dict] = []
@@ -915,7 +915,7 @@ class Protector:
         level = top(f)
         code = {"stop": "stop", "check": "phone"}.get(level, "fine")
         first = next((x for x in f if x["level"] == level), None)
-        headline = {"stop": "Don't change anything - this looks like fraud",
+        headline = {"stop": "Don't change anything — this looks like fraud",
                     "phone": f"Phone {name} before changing anything",
                     "fine": "Looks genuine"}[code]
         detail = first["detail"] if code != "fine" and first else (
@@ -926,7 +926,7 @@ class Protector:
         if code == "stop":
             act("Don't reply, and don't use the new details", "Keep paying the account on file "
                 f"({sup['bank_name']} ···{sup['account_no'][-4:]}).", urgent=True)
-            act(f"Call {name} on {sup['phone']}", "The number on file - not one from the email. Tell them someone "
+            act(f"Call {name} on {sup['phone']}", "The number on file — not one from the email. Tell them someone "
                 "is impersonating them.")
             act("Warn your team", "Fraudsters often try again with a different person.")
         elif code == "phone":
