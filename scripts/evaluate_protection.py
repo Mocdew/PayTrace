@@ -17,12 +17,13 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from paytrace import db  # noqa: E402
+from paytrace.sim import names  # noqa: E402
 from paytrace.protect import Protector  # noqa: E402
 
 RECEIPT_LABELS = {
-    "genuine": "Real, money arrived", "genuine_short": "Real, bank fee deducted", "wallet_genuine": "Real (mobile money)",
-    "in_transit": "Real, still on its way", "wallet_pending": "Real, MoWallet still confirming",
-    "fabricated": "Made up (never sent)", "wallet_fabricated": "Made up (mobile money)",
+    "genuine": "Real, money arrived", "genuine_short": "Real, NIP charge deducted", "wallet_genuine": "Real (OPay)",
+    "in_transit": "Real, still on its way", "wallet_pending": "Real, OPay still confirming",
+    "fabricated": "Made up (never sent)", "wallet_fabricated": "Made up (OPay)",
     "edited_amount": "Amount edited", "reused_own": "Own old receipt reused", "reused_other": "Someone else's receipt",
     "wallet_reversed": "Screenshot of a reversed payment", "impossible_wrong_format": "Wrong ID format",
     "impossible_wrong_payee": "Paid to the wrong account", "impossible_future_date": "Dated in the future",
@@ -117,8 +118,7 @@ def main() -> None:
                 misses.append(f"bill {bill_id} {r['kind']} -> {g['verdict']['code']}")
     fixed = [b for b in s.invoices.values() if b["kind"] == "payable" and b["status"] == "open"
              and s.counterparties[b["counterparty_id"]]["name"] in
-             {"Harborview Properties (Rent)", "CloudDesk Software", "SecureNet Hosting", "BrightLine Internet",
-              "Atlas Insurance"}]
+             set(names.FIXED_FEE_SUPPLIERS)]
     flagged_fixed = [b["id"] for b in fixed if any(x["title"].startswith(("Same amount", "A copy", "Same invoice"))
                                                    for x in p.check_bill(b["id"])["findings"])]
     out()

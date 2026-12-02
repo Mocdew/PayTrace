@@ -29,12 +29,13 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
+from .region import NIP_FEES, money
 from .store import Store
 from .text import compact, digit_runs, name_similarity, ref_similarity
 
 FEATURES = ["ref_exact", "ref_sim", "inv_match", "name_sim", "party_match", "amt_exact", "amt_logdiff",
             "fee_like", "lag_log", "lag_neg"]
-FEE_AMOUNTS = (10.0, 15.0, 20.0, 25.0)
+FEE_AMOUNTS = NIP_FEES  # what the sender's bank charges for an NIP transfer
 THRESHOLD = 0.5
 
 
@@ -181,7 +182,7 @@ class Linker:
             # No reference at all, but a bank fee was shaved off the amount.
             v = X[k].copy()
             v[0] = v[1] = v[2] = 0.0
-            v[5], v[6], v[7] = 0.0, self.rng.uniform(0.005, 0.3), 1.0
+            v[5], v[6], v[7] = 0.0, self.rng.uniform(0.00002, 0.02), 1.0
             rows.append(v)
             labels.append(1)
         model = make_pipeline(StandardScaler(), LogisticRegression(C=1.0, class_weight="balanced", max_iter=1000))
@@ -264,9 +265,9 @@ class Linker:
         if f[5]:
             out.append("Same amount")
         elif f[7]:
-            out.append(f"${diff:,.2f} less than invoiced - looks like a bank fee")
+            out.append(f"{money(diff)} less than invoiced - looks like an NIP transfer charge")
         else:
-            out.append(f"Amount differs: ${rec['amount']:,.2f} vs ${txn['amount']:,.2f} expected")
+            out.append(f"Amount differs: {money(rec['amount'])} vs {money(txn['amount'])} expected")
         lag_h = (rec["time"] - txn["created_at"]).total_seconds() / 3600
         if spec.key == "bank_in":
             out.append(f"Arrived {_humanize_hours(lag_h)} after checkout")

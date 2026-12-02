@@ -42,15 +42,15 @@ def expected_causes(tr: dict, rail: str, direction: str, now: str) -> set[str] |
     if rail == "wallet" and tr["outcome"] == "reversed":
         return {"AUTO_REVERSAL"}
     if cause == "insufficient_funds":
-        return {"AM04"}
+        return {"51"}
     if cause in ("invalid_account", "invalid_recipient_number"):
-        return {"AC01", "INVALID_NUMBER"}
+        return {"07", "INVALID_NUMBER"}
     if cause == "account_number_typo":
-        return {"AC01", "AC04"}
+        return {"07", "57"}
     if cause == "beneficiary_name_mismatch":
-        return {"AC04"}
+        return {"57"}
     if cause == "lost_in_beneficiary_bank_queue":
-        return {"TM01"}
+        return {"97"}
     return None
 
 
@@ -70,9 +70,9 @@ def main() -> None:
     out()
 
     # ------------------------------------------------------------- 1. linking
-    channel_names = {("in", "gateway"): "Card payments (Gatewise)", ("in", "bank"): "Customer bank transfers",
-                     ("in", "wallet"): "Customer mobile money", ("out", "bank"): "Supplier bank transfers",
-                     ("out", "wallet"): "Supplier mobile money"}
+    channel_names = {("in", "gateway"): "Card payments (Paystack)", ("in", "bank"): "Customer bank transfers",
+                     ("in", "wallet"): "Customer OPay payments", ("out", "bank"): "Supplier bank transfers",
+                     ("out", "wallet"): "Supplier OPay payments"}
     stats = defaultdict(Counter)
     conf_right, conf_wrong = [], []
     for txn_id, txn in s.ledger.items():
@@ -206,7 +206,7 @@ def main() -> None:
     out("## 5. Early look: payments still unresolved right now (prediction comes in Stage 4)")
     out()
     out(f"{len(live)} recent payments are unresolved. {len(problem)} are real problems (incl. "
-        f"{sum(1 for t in problem if 'outage' in (truth[t]['cause'] or ''))} caught in the live Riverside Bank "
+        f"{sum(1 for t in problem if 'outage' in (truth[t]['cause'] or ''))} caught in the live UBA "
         f"outage). The Stage 2 agent flags {tp} of them, with {len(flagged - problem)} false alarm(s).")
     out()
     out("The misses are mostly outage delays: on its own, each one still looks within normal time. Spotting that "

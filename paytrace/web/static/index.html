@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PayTrace · Where's my money?</title>
-<meta name="description" content="Trace any payment across your bank, card gateway and mobile money wallet.">
+<meta name="description" content="Trace any payment across GTBank, Paystack and OPay: a demo for a small Nigerian business.">
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -20,9 +20,9 @@
   <section class="hero">
     <div class="wrap split">
       <div>
-        <span class="chip-row"><span class="chip-gold">One ID</span>Harbor Bank, Gatewise and MoWallet</span>
+        <span class="chip-row"><span class="chip-gold">One ID</span>GTBank, Paystack and OPay</span>
         <h1 class="display" style="margin-top:26px">Find any payment. <span class="muted-head">Know where the money is right now.</span></h1>
-        <p class="lede">Paste a transaction ID and PayTrace looks it up in your bank, your card gateway and your mobile money wallet at once. You see every record and every step on one line, even when nobody wrote the reference properly.</p>
+        <p class="lede">Paste a transaction ID and PayTrace looks it up in your GTBank account, on Paystack and in your OPay wallet at once. You see every record and every step on one line, even when nobody wrote the reference properly.</p>
         <div class="cta-row">
           <a class="btn btn-gold" href="/investigate">Trace a payment <span data-i="arrow"></span></a>
           <a class="btn btn-dark" href="/cases">See demo cases</a>
@@ -35,40 +35,40 @@
         <div class="float toast">
           <span class="ti" data-i="clock"></span>
           <div>
-            <div style="font-weight:500;font-size:14px">Payout held by Gatewise</div>
-            <div class="small">Risk review since 27 Nov, 17:35. Not in your bank yet.</div>
+            <div style="font-weight:500;font-size:14px">Settlement held by Paystack</div>
+            <div class="small">Risk review since 27 Nov, 18:11. Not in your bank yet.</div>
           </div>
         </div>
 
         <div class="pcard gold pc-a">
           <div class="pc-top"><span class="pc-brand">PAYTRACE</span><span class="coin">P</span></div>
-          <div class="pc-title">Metro Traders LLC</div>
-          <div class="pc-ref">TXN111696 · BANK · OUT</div>
+          <div class="pc-title">Golden Electronics</div>
+          <div class="pc-ref">TXN111840 · BANK · OUT</div>
           <div class="pc-foot">
             <div class="rails"><span class="rail-dot b">B</span></div>
-            <div><div class="pc-lbl">Sent 23 Nov</div><div class="pc-amt">$2,380.00</div></div>
+            <div><div class="pc-lbl">Sent 23 Nov</div><div class="pc-amt">₦714,000.00</div></div>
           </div>
         </div>
 
         <div class="pcard pc-b">
           <div class="pc-top"><span class="pc-brand">PAYTRACE</span><span class="coin">P</span></div>
-          <div class="pc-title">Ivan Silva</div>
-          <div class="pc-ref">TXN111728 · CARD · IN</div>
+          <div class="pc-title">Unity Foods Nig. Ltd</div>
+          <div class="pc-ref">TXN111873 · CARD · IN</div>
           <div class="pc-foot">
-            <div class="rails"><span class="rail-dot g">G</span><span class="rail-dot b">B</span></div>
-            <div><div class="pc-lbl">Charged 27 Nov</div><div class="pc-amt">$1,299.00</div></div>
+            <div class="rails"><span class="rail-dot g">P</span><span class="rail-dot b">B</span></div>
+            <div><div class="pc-lbl">Charged 27 Nov</div><div class="pc-amt">₦389,700.00</div></div>
           </div>
         </div>
 
         <div class="float panel">
           <div style="display:flex;align-items:center;gap:12px">
             <span class="coin" style="width:32px;height:32px">P</span>
-            <div><div style="font-weight:600;font-size:15px">Traced</div><div class="small mono">TXN111728</div></div>
+            <div><div style="font-weight:600;font-size:15px">Traced</div><div class="small mono">TXN111873</div></div>
           </div>
           <ul class="checks" style="margin-top:12px">
             <li><span class="i-ok" data-i="check"></span>Charged on the customer's card</li>
-            <li><span class="i-ok" data-i="check"></span>Captured by Gatewise</li>
-            <li><span class="i-warn" data-i="alert"></span>Payout held for review</li>
+            <li><span class="i-ok" data-i="check"></span>Captured by Paystack</li>
+            <li><span class="i-warn" data-i="alert"></span>Settlement held for review</li>
           </ul>
         </div>
       </div>
@@ -78,16 +78,16 @@
       <p class="small" style="margin-top:64px">One payment, three systems, three ways of naming it.</p>
       <div class="systems">
         <div class="sys reveal">
-          <div class="sys-head"><span class="rail-dot b">B</span><div><b>Harbor Bank</b><div class="small">Your business account</div></div></div>
-          <code>HB4950990174 · "PMT TXN111696 METRO T"</code>
+          <div class="sys-head"><span class="rail-dot b">B</span><div><b>GTBank</b><div class="small">Your business account</div></div></div>
+          <code>0000132611231105… · "PMT TXN111840 GOLDEN E"</code>
         </div>
         <div class="sys reveal">
-          <div class="sys-head"><span class="rail-dot g">G</span><div><b>Gatewise</b><div class="small">Card gateway, daily payouts</div></div></div>
-          <code>ch_158b809f411731 → po_…</code>
+          <div class="sys-head"><span class="rail-dot g">P</span><div><b>Paystack</b><div class="small">Card payments, settled next business day</div></div></div>
+          <code>T355456137267227 → STL…</code>
         </div>
         <div class="sys reveal">
-          <div class="sys-head"><span class="rail-dot w">M</span><div><b>MoWallet</b><div class="small">Mobile money</div></div></div>
-          <code>MW698587431 · message "TXN11"</code>
+          <div class="sys-head"><span class="rail-dot w">O</span><div><b>OPay</b><div class="small">Wallet payments by phone number</div></div></div>
+          <code>26060220244977312545 · remark "TXN10"</code>
         </div>
       </div>
     </div>
@@ -102,22 +102,22 @@
         <p class="lede" style="font-size:17px">Your books say the payment is done. The bank says it left. Nobody tells you it bounced. PayTrace lines up every step from every provider, in order, so the gap shows.</p>
         <ul class="feature-bullets">
           <li><span class="fi" data-i="book"></span><span>Starts from your own books: who, how much, which invoice, who sent it.</span></li>
-          <li><span class="fi" data-i="link"></span><span>Follows links between records: card charge to payout to bank credit, transfer to return.</span></li>
+          <li><span class="fi" data-i="link"></span><span>Follows links between records: card charge to settlement to bank credit, transfer to reversal.</span></li>
           <li><span class="fi" data-i="search"></span><span>Says how each record was found: by reference, or a likely match by amount, name and date.</span></li>
         </ul>
         <div class="cta-row">
-          <a class="btn btn-gold" href="/investigate?id=TXN111723">Trace this one <span data-i="arrow"></span></a>
+          <a class="btn btn-gold" href="/investigate?id=TXN111868">Trace this one <span data-i="arrow"></span></a>
           <a class="btn btn-ghost" href="/investigate">Try your own</a>
         </div>
       </div>
 
       <div class="card reveal">
-        <p class="eyebrow dim">TXN111723 · Maple Foods &amp; Co · $975.00</p>
+        <p class="eyebrow dim">TXN111868 · Cedar Traders Nig. Ltd · ₦292,500.00</p>
         <ol class="steps">
           <li><span class="si i-ok" data-i="check"></span><div><b>Recorded in your books</b><span>Bill paid, marked completed.</span></div><time>24 Nov 10:30</time></li>
-          <li><span class="si i-ok" data-i="check"></span><div><b>Sent by Harbor Bank</b><span>Debited and sent to Lakeshore Bank.</span></div><time>24 Nov 10:35</time></li>
-          <li><span class="si i-danger" data-i="x"></span><div><b>Rejected by Lakeshore Bank</b><span>AC04: account name does not match.</span></div><time>25 Nov 08:29</time></li>
-          <li><span class="si i-warn" data-i="alert"></span><div><b>Money returned to you</b><span>Credited back to Harbor Bank.</span></div><time>30 Nov 10:00</time></li>
+          <li><span class="si i-ok" data-i="check"></span><div><b>Sent by GTBank</b><span>Debited and sent to First Bank over NIP.</span></div><time>24 Nov 10:30</time></li>
+          <li><span class="si i-danger" data-i="x"></span><div><b>Refused by First Bank</b><span>NIP code 57: wouldn't credit the account.</span></div><time>24 Nov 10:31</time></li>
+          <li><span class="si i-warn" data-i="alert"></span><div><b>Reversed to you</b><span>The full amount back in GTBank.</span></div><time>25 Nov 04:46</time></li>
           <li><span class="si i-dim" data-i="dot"></span><div><b>Your books still say "completed"</b><span>The supplier was never paid.</span></div><time>now</time></li>
         </ol>
       </div>
@@ -140,22 +140,22 @@
           <div>
             <p class="eyebrow">01 · Find <span class="tag ok" style="margin-left:8px">Live</span></p>
             <h2 class="h2" style="margin-top:14px">One ID. <span class="muted-head">Looked up everywhere at once.</span></h2>
-            <p class="lede" style="font-size:17px">Type <span class="mono">TXN111728</span> or just <span class="mono">111728</span>. PayTrace checks your books, Harbor Bank, Gatewise and MoWallet, including records where the reference got cut short.</p>
+            <p class="lede" style="font-size:17px">Type <span class="mono">TXN111873</span>, just <span class="mono">111873</span>, an NIP session ID or a Paystack reference. PayTrace checks your books, GTBank, Paystack and OPay, including records where the reference got cut short.</p>
             <ul class="feature-bullets">
-              <li><span class="fi" data-i="check"></span><span>Exact matches first: narration, order number or wallet message.</span></li>
+              <li><span class="fi" data-i="check"></span><span>Exact matches first: narration, order number or OPay remark.</span></li>
               <li><span class="fi" data-i="search"></span><span>Then likely matches by amount, party and date, labelled as likely.</span></li>
               <li><span class="fi" data-i="x"></span><span>"Nowhere" is an answer too: no provider has it.</span></li>
             </ul>
-            <div class="cta-row"><a class="link-accent" href="/investigate?id=TXN111728">Look it up <span data-i="arrow"></span></a></div>
+            <div class="cta-row"><a class="link-accent" href="/investigate?id=TXN111873">Look it up <span data-i="arrow"></span></a></div>
           </div>
           <div class="card">
             <label class="field-label" for="demo-in">Transaction ID</label>
-            <div class="input" id="demo-in" style="display:flex;align-items:center">TXN111728</div>
+            <div class="input" id="demo-in" style="display:flex;align-items:center">TXN111873</div>
             <div class="ev-list" style="margin-top:18px">
-              <div class="ev-row"><div class="ev-sys"><span class="rail-dot" style="background:var(--fg-3)">₮</span>Your books</div><div class="ev-detail">$1,299.00 from Ivan Silva</div><div class="ev-tags"><span class="tag warn">Awaiting funds</span></div></div>
-              <div class="ev-row"><div class="ev-sys"><span class="rail-dot g">G</span>Gatewise</div><div class="ev-detail"><span class="ref">ch_158b809f411731</span></div><div class="ev-tags"><span class="tag gold">Reference</span></div></div>
-              <div class="ev-row"><div class="ev-sys"><span class="rail-dot b">B</span>Harbor Bank</div><div class="ev-detail">No payout yet</div><div class="ev-tags"><span class="tag">None</span></div></div>
-              <div class="ev-row"><div class="ev-sys"><span class="rail-dot w">M</span>MoWallet</div><div class="ev-detail">Not involved</div><div class="ev-tags"><span class="tag">None</span></div></div>
+              <div class="ev-row"><div class="ev-sys"><span class="rail-dot" style="background:var(--fg-3)">₦</span>Your books</div><div class="ev-detail">₦389,700.00 from Unity Foods Nig. Ltd</div><div class="ev-tags"><span class="tag warn">Awaiting funds</span></div></div>
+              <div class="ev-row"><div class="ev-sys"><span class="rail-dot g">P</span>Paystack</div><div class="ev-detail"><span class="ref">T355456137267227</span></div><div class="ev-tags"><span class="tag gold">Reference</span></div></div>
+              <div class="ev-row"><div class="ev-sys"><span class="rail-dot b">B</span>GTBank</div><div class="ev-detail">No settlement yet</div><div class="ev-tags"><span class="tag">None</span></div></div>
+              <div class="ev-row"><div class="ev-sys"><span class="rail-dot w">O</span>OPay</div><div class="ev-detail">Not involved</div><div class="ev-tags"><span class="tag">None</span></div></div>
             </div>
           </div>
         </article>
@@ -164,21 +164,21 @@
           <div>
             <p class="eyebrow">02 · Follow <span class="tag ok" style="margin-left:8px">Live</span></p>
             <h2 class="h2" style="margin-top:14px">Every step, in order. <span class="muted-head">From every provider.</span></h2>
-            <p class="lede" style="font-size:17px">A card charge becomes a batch payout, which becomes one line on your bank statement. A transfer can come back days later as a return. PayTrace follows the links.</p>
+            <p class="lede" style="font-size:17px">A card charge becomes a Paystack settlement, which becomes one line on your GTBank statement. A transfer can be refused and reversed hours later. PayTrace follows the links.</p>
             <ul class="feature-bullets">
-              <li><span class="fi" data-i="link"></span><span>Charge, payout and bank credit joined up.</span></li>
-              <li><span class="fi" data-i="alert"></span><span>Returns and recalls tied back to the original transfer.</span></li>
+              <li><span class="fi" data-i="link"></span><span>Charge, settlement and bank credit joined up.</span></li>
+              <li><span class="fi" data-i="alert"></span><span>Reversals and recalls tied back to the original transfer.</span></li>
               <li><span class="fi" data-i="clock"></span><span>Times shown against "now", so you can see how long each step took.</span></li>
             </ul>
-            <div class="cta-row"><a class="link-accent" href="/investigate?id=TXN111723">Follow a returned payment <span data-i="arrow"></span></a></div>
+            <div class="cta-row"><a class="link-accent" href="/investigate?id=TXN111868">Follow a returned payment <span data-i="arrow"></span></a></div>
           </div>
           <div class="card">
-            <p class="eyebrow dim">Timeline · TXN111723</p>
+            <p class="eyebrow dim">Timeline · TXN111868</p>
             <ol class="tl" style="margin-top:16px">
-              <li><span class="dot ok"></span><time>24 Nov 10:30 · Your books</time><b>Recorded</b><span>By jordan</span></li>
-              <li><span class="dot ok"></span><time>24 Nov 10:35 · Harbor Bank</time><b>Sent to network</b><span>Sent to Lakeshore Bank</span></li>
-              <li><span class="dot danger"></span><time>25 Nov 08:29 · Harbor Bank</time><b>Rejected by beneficiary · AC04</b><span>Account name does not match beneficiary</span></li>
-              <li><span class="dot warn"></span><time>30 Nov 10:00 · Harbor Bank</time><b>Returned</b><span>Funds returned to your account</span></li>
+              <li><span class="dot ok"></span><time>24 Nov 10:30 · Your books</time><b>Recorded</b><span>By musa</span></li>
+              <li><span class="dot ok"></span><time>24 Nov 10:30 · GTBank</time><b>Sent over NIP</b><span>Sent to First Bank</span></li>
+              <li><span class="dot danger"></span><time>24 Nov 10:31 · GTBank</time><b>Refused by First Bank · 57</b><span>Receiving bank refused to credit the account</span></li>
+              <li><span class="dot warn"></span><time>25 Nov 04:46 · GTBank</time><b>Reversed</b><span>The full amount is back in your account</span></li>
               <li><span class="dot now"></span><time>2 Dec 09:00</time><b>Now</b></li>
             </ol>
           </div>
@@ -196,15 +196,15 @@
             </ul>
           </div>
           <div class="card">
-            <p class="eyebrow dim">The agent's answer · TXN111696</p>
-            <p class="question">Has Metro Traders LLC received the $2,380.00?</p>
-            <p class="body-2" style="margin:12px 0 0"><b style="color:var(--danger);font-weight:600">Late - this is not normal.</b> It has been 8.9 days. Transfers to Crest Bank usually take 4.7 hours; 90% are done within 25 hours.</p>
+            <p class="eyebrow dim">The agent's answer · TXN111840</p>
+            <p class="question">Has Golden Electronics received the ₦714,000.00?</p>
+            <p class="body-2" style="margin:12px 0 0"><b style="color:var(--danger);font-weight:600">Late - this is not normal.</b> It has been 8.9 days. Transfers to Fidelity Bank usually take 1 min; 90% are done within 7 min.</p>
             <ul class="checks" style="margin-top:16px">
-              <li><span class="i-ok" data-i="check"></span>Debited from your account, 23 Nov 11:07</li>
-              <li><span class="i-warn" data-i="alert"></span>No credit confirmation since</li>
-              <li><span class="i-dim" data-i="send"></span>Next step: ask Harbor Bank to trace HB4950990174</li>
+              <li><span class="i-ok" data-i="check"></span>Debited from your account, 23 Nov 11:05</li>
+              <li><span class="i-warn" data-i="alert"></span>Debited but not credited: no confirmation since</li>
+              <li><span class="i-dim" data-i="send"></span>Next step: ask GTBank to trace session ID 000013261123110500990874735942</li>
             </ul>
-            <a class="link-accent" href="/investigate?id=TXN111696" style="margin-top:16px">See the full investigation <span data-i="arrow"></span></a>
+            <a class="link-accent" href="/investigate?id=TXN111840" style="margin-top:16px">See the full investigation <span data-i="arrow"></span></a>
           </div>
         </article>
 
@@ -212,7 +212,7 @@
           <div>
             <p class="eyebrow">04 · Judge <span class="tag info" style="margin-left:8px">Stage 4</span></p>
             <h2 class="h2" style="margin-top:14px">Is it actually late? <span class="muted-head">Or just not here yet?</span></h2>
-            <p class="lede" style="font-size:17px">Cut-off times, weekends, holidays and slow banks are taken into account, so you only chase the payments that really are late.</p>
+            <p class="lede" style="font-size:17px">NIP transfers land in seconds, any time of day, so a few hours is already a problem. PayTrace knows how fast each bank usually is, and Paystack's next-business-day settlement around weekends and public holidays, so you only chase the payments that really are late.</p>
             <ul class="feature-bullets">
               <li><span class="fi" data-i="clock"></span><span>Expected arrival for this bank, this day, this time.</span></li>
               <li><span class="fi" data-i="alert"></span><span>Silent-failure radar: payments that went quiet.</span></li>
@@ -220,15 +220,15 @@
             </ul>
           </div>
           <div class="card">
-            <p class="eyebrow dim">Preview · example wording</p>
+            <p class="eyebrow dim">Example · TXN111867</p>
             <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:12px">
-              <b style="font-weight:600;font-size:18px">TXN111722 · $1,240.50</b><span class="tag ok">On time</span>
+              <b style="font-weight:600;font-size:18px">TXN111867 · ₦372,150.00</b><span class="tag ok">Delivered</span>
             </div>
-            <p class="body-2" style="margin:8px 0 18px">Sent this morning at 08:41 to Pioneer Bank. It's well inside the usual window, so there's no need to chase it yet.</p>
+            <p class="body-2" style="margin:8px 0 18px">The supplier says this morning's transfer isn't there. Zenith Bank credited it 15 seconds after it was sent at 08:41, so send them proof instead of paying again.</p>
             <div style="height:8px;border-radius:99px;background:var(--raised);position:relative;overflow:hidden">
-              <div style="position:absolute;inset:0 78% 0 0;background:var(--ok);border-radius:99px"></div>
+              <div style="position:absolute;inset:0 2% 0 0;background:var(--ok);border-radius:99px"></div>
             </div>
-            <div style="display:flex;justify-content:space-between;margin-top:8px" class="small mono"><span>Sent 08:41</span><span>Now 09:00</span><span>Usually by end of day</span></div>
+            <div style="display:flex;justify-content:space-between;margin-top:8px" class="small mono"><span>Sent 08:41:00</span><span>Credited 08:41:15</span><span>Now 09:00</span></div>
           </div>
         </article>
 
@@ -240,24 +240,24 @@
             <ul class="feature-bullets">
               <li><span class="fi" data-i="copy"></span><span>Before you pay: already paid, on its way, or a copy under a new number.</span></li>
               <li><span class="fi" data-i="shield"></span><span>Receipt checker: real, on its way, edited, reused or made up.</span></li>
-              <li><span class="fi" data-i="alert"></span><span>Bank-detail change: lookalike addresses and the bank's name check.</span></li>
+              <li><span class="fi" data-i="alert"></span><span>Bank-detail change: lookalike addresses and the NIBSS name enquiry.</span></li>
             </ul>
           </div>
           <div class="card">
-            <p class="eyebrow dim">Before you pay · BILL-5383</p>
-            <p class="question">Should you pay $3,150.00 to Iron Studio Inc?</p>
+            <p class="eyebrow dim">Before you pay · BILL-5344</p>
+            <p class="question">Should you pay ₦945,000.00 to Delta Prints Enterprises?</p>
             <div style="display:flex;gap:12px;align-items:flex-start;margin-top:12px">
               <span class="i-danger" data-i="alert" style="width:20px;margin-top:3px"></span>
               <div>
                 <b style="font-weight:600;font-size:17px">Don't pay - already paid twice</b>
-                <p class="body-2" style="margin:6px 0 0">Sam's payment on 30 Nov ran late, so Alex sent it again. The second one hasn't arrived yet: ask Harbor Bank to stop it now.</p>
+                <p class="body-2" style="margin:6px 0 0">Kemi's transfer on 30 Nov was debited but never credited, so Tunde sent it again and that one landed. Ask GTBank to trace the first, and the supplier to refund one.</p>
               </div>
             </div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px">
-              <div style="border:1px solid var(--line-strong);border-radius:12px;padding:12px"><div class="small mono">TXN111699</div><b style="font-weight:500">$3,150.00</b><div class="small">30 Nov · sam · running late</div></div>
-              <div style="border:1px solid color-mix(in srgb,var(--warn) 50%,transparent);border-radius:12px;padding:12px"><div class="small mono">TXN111702</div><b style="font-weight:500">$3,150.00</b><div class="small">1 Dec · alex · stop this one</div></div>
+              <div style="border:1px solid var(--line-strong);border-radius:12px;padding:12px"><div class="small mono">TXN111843</div><b style="font-weight:500">₦945,000.00</b><div class="small">30 Nov · kemi · not credited</div></div>
+              <div style="border:1px solid color-mix(in srgb,var(--warn) 50%,transparent);border-radius:12px;padding:12px"><div class="small mono">TXN111844</div><b style="font-weight:500">₦945,000.00</b><div class="small">1 Dec · tunde · delivered</div></div>
             </div>
-            <a class="link-accent" href="/protect?tab=pay&id=BILL-5383" style="margin-top:16px">Open the Protect screen <span data-i="arrow"></span></a>
+            <a class="link-accent" href="/protect?tab=pay&id=BILL-5344" style="margin-top:16px">Open the Protect screen <span data-i="arrow"></span></a>
           </div>
         </article>
       </div>
@@ -270,12 +270,12 @@
       <p class="eyebrow reveal">Real situations</p>
       <h2 class="h2 reveal" style="margin-top:14px;max-width:16em">The calls you get every week. <span class="muted-head">Answered with evidence.</span></h2>
       <div class="uses">
-        <a class="use reveal" href="/investigate?id=TXN111696"><div class="use-top"><span class="eyebrow dim">Money out</span><span class="tag">TXN111696</span></div><b class="h3">"We never got paid."</b><p class="body-2" style="margin:0">A supplier says the 23 Nov transfer never arrived. The bank says it left.</p><span class="link-accent" style="margin-top:auto">Trace it <span data-i="arrow"></span></span></a>
-        <a class="use reveal" href="/investigate?id=TXN111724"><div class="use-top"><span class="eyebrow dim">Money in</span><span class="tag">TXN111724</span></div><b class="h3">"I definitely paid."</b><p class="body-2" style="margin:0">A customer insists the transfer went through. Check what every provider has.</p><span class="link-accent" style="margin-top:auto">Trace it <span data-i="arrow"></span></span></a>
-        <a class="use reveal" href="/investigate?id=TXN111723"><div class="use-top"><span class="eyebrow dim">Money out</span><span class="tag">TXN111723</span></div><b class="h3">Books say paid. It came back.</b><p class="body-2" style="margin:0">A name mismatch bounced the payment, and nobody noticed.</p><span class="link-accent" style="margin-top:auto">Trace it <span data-i="arrow"></span></span></a>
-        <a class="use reveal" href="/investigate?id=TXN111727"><div class="use-top"><span class="eyebrow dim">Money in</span><span class="tag">TXN111727</span></div><b class="h3">Stuck on "pending".</b><p class="body-2" style="margin:0">A mobile money payment that hasn't moved since 08:32.</p><span class="link-accent" style="margin-top:auto">Trace it <span data-i="arrow"></span></span></a>
-        <a class="use reveal" href="/investigate?id=TXN111728"><div class="use-top"><span class="eyebrow dim">Money in</span><span class="tag">TXN111728</span></div><b class="h3">Charged, but never paid out.</b><p class="body-2" style="margin:0">The customer's card was charged. The gateway is holding the money.</p><span class="link-accent" style="margin-top:auto">Trace it <span data-i="arrow"></span></span></a>
-        <a class="use reveal" href="/investigate?id=TXN111720"><div class="use-top"><span class="eyebrow dim">Money out</span><span class="tag">TXN111720</span></div><b class="h3">New bank details, by email.</b><p class="body-2" style="margin:0">$8,450 to "Rapid Logistics" went to an account that's brand new.</p><span class="link-accent" style="margin-top:auto">Trace it <span data-i="arrow"></span></span></a>
+        <a class="use reveal" href="/investigate?id=TXN111840"><div class="use-top"><span class="eyebrow dim">Money out</span><span class="tag">TXN111840</span></div><b class="h3">"We never got paid."</b><p class="body-2" style="margin:0">A supplier says the 23 Nov transfer never arrived. GTBank says it was debited.</p><span class="link-accent" style="margin-top:auto">Trace it <span data-i="arrow"></span></span></a>
+        <a class="use reveal" href="/investigate?id=TXN111869"><div class="use-top"><span class="eyebrow dim">Money in</span><span class="tag">TXN111869</span></div><b class="h3">"I definitely paid."</b><p class="body-2" style="margin:0">A customer insists the transfer went through. Check what every provider has.</p><span class="link-accent" style="margin-top:auto">Trace it <span data-i="arrow"></span></span></a>
+        <a class="use reveal" href="/investigate?id=TXN111868"><div class="use-top"><span class="eyebrow dim">Money out</span><span class="tag">TXN111868</span></div><b class="h3">Books say paid. It came back.</b><p class="body-2" style="margin:0">The receiving bank refused it and it was reversed, and nobody noticed.</p><span class="link-accent" style="margin-top:auto">Trace it <span data-i="arrow"></span></span></a>
+        <a class="use reveal" href="/investigate?id=TXN111872"><div class="use-top"><span class="eyebrow dim">Money in</span><span class="tag">TXN111872</span></div><b class="h3">Stuck on "pending".</b><p class="body-2" style="margin:0">An OPay payment that hasn't moved since 08:32.</p><span class="link-accent" style="margin-top:auto">Trace it <span data-i="arrow"></span></span></a>
+        <a class="use reveal" href="/investigate?id=TXN111873"><div class="use-top"><span class="eyebrow dim">Money in</span><span class="tag">TXN111873</span></div><b class="h3">Charged, but never settled.</b><p class="body-2" style="margin:0">The customer's card was charged. Paystack is holding the money.</p><span class="link-accent" style="margin-top:auto">Trace it <span data-i="arrow"></span></span></a>
+        <a class="use reveal" href="/investigate?id=TXN111866"><div class="use-top"><span class="eyebrow dim">Money out</span><span class="tag">TXN111866</span></div><b class="h3">New bank details, by email.</b><p class="body-2" style="margin:0">₦2,535,000 to "Marina Labs Nig. Ltd" went to an account that's brand new.</p><span class="link-accent" style="margin-top:auto">Trace it <span data-i="arrow"></span></span></a>
       </div>
       <div class="cta-row reveal"><a class="btn btn-dark" href="/cases">All 15 demo cases <span data-i="arrow"></span></a></div>
     </div>
@@ -287,11 +287,11 @@
       <p class="eyebrow reveal">What's real here</p>
       <h2 class="h2 reveal" style="margin-top:14px;max-width:15em">A simulated shop. <span class="muted-head">An honest test.</span></h2>
       <div class="trust">
-        <div class="reveal"><b class="h3">Simulated world</b><p class="body-2">Demo Shop has 6 months of history: 300 customers, 40 suppliers and about 3,900 payments. Banking rules are realistic and problems are planted. "Now" is fixed at Wed 2 Dec 2026, 09:00.</p></div>
+        <div class="reveal"><b class="h3">Simulated world</b><p class="body-2">Demo Shop is a small Nigerian online shop with 6 months of history: 300 customers, 40 suppliers and about 4,000 payments in naira. NIP, Paystack and OPay rules are realistic and problems are planted. "Now" is fixed at Wed 2 Dec 2026, 09:00.</p></div>
         <div class="reveal"><b class="h3">Only what providers report</b><p class="body-2">PayTrace sees what a real business would: its own books and each provider's records up to now, with messy references and missing details.</p></div>
         <div class="reveal"><b class="h3">The answer key stays locked</b><p class="body-2">What really happened, including the future, is kept in a separate file. The agent never reads it. That's how it's scored fairly.</p></div>
       </div>
-      <p class="small reveal" style="margin-top:44px">Demo only. No real money, customers, suppliers or banks. Provider names are made up.</p>
+      <p class="small reveal" style="margin-top:44px">Demo only. GTBank, Paystack, OPay and the other banks are real companies, named so the demo feels familiar; PayTrace has no connection to them. Every transaction, customer, supplier, failure, outage and receipt here is invented by a simulator and says nothing about how these companies actually perform.</p>
     </div>
   </section>
 </main>

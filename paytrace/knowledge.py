@@ -1,35 +1,42 @@
 """Plain-English meaning of provider status codes, and what to do about them."""
 from __future__ import annotations
 
+from . import region
+
 CAUSES: dict[str, dict] = {
-    # Harbor Bank / bank network
-    "AM04": dict(title="Not enough money in your account",
-                 explain="Harbor Bank rejected the payment because the account balance was too low at the time.",
-                 fix="Top up the account, then send the payment again. Nothing left your account."),
-    "AC01": dict(title="Account number doesn't exist",
-                 explain="The account number you entered isn't valid at the receiving bank, so the payment was refused "
-                         "before any money moved.",
-                 fix="Confirm the supplier's account number by phone (not email), correct it, then resend."),
-    "AC04": dict(title="Account name doesn't match",
-                 explain="The receiving bank found that the account name didn't match the account number and sent "
-                         "the money back. Usually a typo in the account number or an outdated supplier record.",
-                 fix="Confirm the supplier's bank details by phone, update their record, then resend."),
-    "TM01": dict(title="Receiving bank timed out",
-                 explain="The receiving bank never confirmed the payment, so it was cancelled and returned.",
-                 fix="Resend once the money is back in your account. If it happens again, try another day."),
+    # GTBank / NIP (NIBSS Instant Payments) response codes
+    "51": dict(title="Not enough money in your account",
+               explain="GTBank declined the transfer (NIP code 51) because the account balance was too low at "
+                       "the time.",
+               fix="Top up the account, then send the payment again. Nothing left your account."),
+    "07": dict(title="Account number doesn't exist",
+               explain="The receiving bank said the account number is invalid (NIP code 07), so the transfer was "
+                       "refused before any money moved.",
+               fix="Confirm the supplier's account number by phone (not email), check the name enquiry shows "
+                   "their name, then resend."),
+    "57": dict(title="Receiving bank refused to credit the account",
+               explain="The receiving bank declined to credit the account (NIP code 57) and the money was reversed "
+                       "to you. Usually the account name doesn't match the supplier, or the account is restricted.",
+               fix="Confirm the supplier's bank details by phone, check the name enquiry, update their record, "
+                   "then resend."),
+    "97": dict(title="Receiving bank timed out",
+               explain="The receiving bank never confirmed the transfer (NIP code 97), so it was cancelled and "
+                       "reversed.",
+               fix="Resend once the money is back in your account. If it happens again, try another bank."),
+    "91": dict(title="Receiving bank not available",
+               explain="The receiving bank was unavailable (NIP code 91). The transfer left your account but "
+                       "hasn't been credited yet.",
+               fix="Wait - it is either credited or reversed to you within 24 hours. Don't resend."),
     "COMPLIANCE_REVIEW": dict(title="Held for a compliance check",
-                              explain="Harbor Bank paused the payment for a routine anti-fraud/compliance review. "
+                              explain="GTBank paused the transfer for a routine anti-fraud/compliance review. "
                                       "Large or unusual payments are sometimes checked by hand.",
-                              fix="Usually cleared within 1-2 business days. Call Harbor Bank if it's taking longer."),
-    "PROCESSING_DELAY": dict(title="Receiving bank reported a delay",
-                             explain="The receiving bank confirmed it has the payment but hasn't credited it yet "
-                                     "because of a processing backlog.",
-                             fix="Wait - it normally clears within 1-3 business days. Don't resend."),
+                              fix="Usually cleared within 1-2 business days. Call GTBank if it's taking longer."),
     "no_confirmation": dict(title="No confirmation from the receiving bank",
-                            explain="The money left your account and was sent to the receiving bank, but that bank "
-                                    "has not confirmed crediting it. Most often it's sitting in their processing "
-                                    "queue; sometimes it's about to be rejected and returned.",
-                            fix="Ask Harbor Bank to trace it. Don't resend - you could end up paying twice."),
+                            explain="You were debited, but the receiving bank hasn't confirmed crediting the "
+                                    "supplier (\"debited but not credited\"). The transfer is either credited late "
+                                    "or reversed to you.",
+                            fix="Ask GTBank to trace it with the session ID. Don't resend - you could end up "
+                                "paying twice."),
     "FRAUD_RECALL": dict(title="Sender's bank pulled the money back",
                          explain="The customer's bank recalled the transfer, usually because the payment was "
                                  "reported as fraud or sent by mistake.",
@@ -43,17 +50,18 @@ CAUSES: dict[str, dict] = {
                          explain="The payment arrived but the amount doesn't match the invoice.",
                          fix="Ask the customer to pay the difference, or refund the extra."),
     "fee_deducted": dict(title="Customer's bank took a fee",
-                         explain="The payment arrived short by a typical bank fee - the sender's bank deducted its "
-                                 "charge from the amount.",
+                         explain="The payment arrived short by exactly an NIP transfer charge (₦10.75, ₦26.88 or "
+                                 "₦53.75) - the customer took their bank's fee out of what they sent.",
                          fix="Decide whether to write off the small difference or ask the customer to cover it."),
-    # Gatewise
-    "RISK_REVIEW": dict(title="Gateway is holding the payout",
-                        explain="Gatewise charged the customer's card successfully but is holding the money for a "
-                                "risk review before paying it out to you.",
-                        fix="Usually released within a week. Gatewise may ask for proof of delivery - have it ready."),
-    "payout_late": dict(title="Gateway payout is overdue",
-                        explain="The card was charged but the money hasn't been paid out to you on the usual schedule.",
-                        fix="Contact Gatewise support with the charge reference."),
+    # Paystack
+    "RISK_REVIEW": dict(title="Paystack is holding the settlement",
+                        explain="Paystack charged the customer's card successfully but is holding the money for a "
+                                "risk review before settling it to you.",
+                        fix="Usually released within a week. Paystack may ask for proof of delivery - have it "
+                            "ready."),
+    "payout_late": dict(title="Settlement is overdue",
+                        explain="The card was charged but the money hasn't been settled to you on the usual schedule.",
+                        fix="Contact Paystack support with the transaction reference."),
     "card_declined": dict(title="Card declined", explain="The customer's bank declined the card.",
                           fix="Ask the customer to use another card or pay by bank transfer."),
     "insufficient_funds": dict(title="Card declined: insufficient funds",
@@ -70,16 +78,16 @@ CAUSES: dict[str, dict] = {
     "chargeback_fraudulent": dict(title="Chargeback: customer says they didn't make this payment",
                                   explain="The cardholder told their bank the charge was fraudulent and the money "
                                           "was taken back from your payouts.",
-                                  fix="If the order was genuine, submit evidence through Gatewise."),
+                                  fix="If the order was genuine, submit evidence through Paystack."),
     "chargeback_product_not_received": dict(title="Chargeback: customer says the item never arrived",
                                             explain="The customer disputed the charge and the money was taken back.",
-                                            fix="Send proof of delivery to Gatewise to win it back."),
+                                            fix="Send proof of delivery to Paystack to win it back."),
     "chargeback_duplicate": dict(title="Chargeback: customer says they were charged twice",
                                  explain="The customer disputed the charge as a duplicate.",
-                                 fix="Check for a second charge; if none, send evidence to Gatewise."),
-    # MoWallet
+                                 fix="Check for a second charge; if none, send evidence to Paystack."),
+    # OPay
     "INSUFFICIENT_BALANCE": dict(title="Customer's wallet balance too low",
-                                 explain="MoWallet refused the payment: not enough money in the customer's wallet.",
+                                 explain="OPay refused the payment: not enough money in the customer's wallet.",
                                  fix="Ask the customer to top up and try again."),
     "WRONG_PIN": dict(title="Customer entered the wrong PIN", explain="The customer failed to authorise it.",
                       fix="Ask the customer to try again."),
@@ -89,14 +97,14 @@ CAUSES: dict[str, dict] = {
                            explain="The payment would exceed the customer's daily wallet limit.",
                            fix="Ask the customer to pay tomorrow or use another method."),
     "INVALID_NUMBER": dict(title="Phone number not registered",
-                           explain="The recipient's number isn't a MoWallet account. Nothing was sent.",
+                           explain="The recipient's number isn't a OPay account. Nothing was sent.",
                            fix="Confirm the supplier's wallet number, then resend."),
-    "NETWORK_TIMEOUT": dict(title="Waiting for MoWallet to confirm",
-                            explain="MoWallet hasn't confirmed the payment yet - its network is slow or "
+    "NETWORK_TIMEOUT": dict(title="Waiting for OPay to confirm",
+                            explain="OPay hasn't confirmed the payment yet - its network is slow or "
                                     "temporarily down.",
                             fix="Wait. It either completes or is automatically reversed within a few hours."),
-    "AUTO_REVERSAL": dict(title="MoWallet reversed the payment",
-                          explain="MoWallet automatically sent the money back after it couldn't confirm the payment "
+    "AUTO_REVERSAL": dict(title="OPay reversed the payment",
+                          explain="OPay automatically sent the money back after it couldn't confirm the payment "
                                   "or the customer disputed it.",
                           fix="Treat it as unpaid and ask for payment again."),
 }
@@ -111,16 +119,13 @@ def cause(code: str | None) -> dict | None:
                                                 fix="Contact the provider for details.")
 
 
-# What each bank's own transaction IDs look like, as printed on its customers' receipts. Public
-# knowledge (it's on every receipt that bank issues), used by the receipt checker.
+# What a genuine receipt's reference looks like. Every Nigerian bank prints the NIP session ID: the sending
+# bank's NIBSS code, then the date and time, then 12 digits. Public knowledge, used by the receipt checker.
 BANK_REF_FORMATS: dict[str, tuple[str, str]] = {
-    "Summit Bank": (r"SMB\d{9}", "SMB followed by 9 digits"),
-    "Riverside Bank": (r"RVB\d{11}", "RVB, the date (YYMMDD), then 5 digits"),
-    "Crest Bank": (r"CRT-[A-Z0-9]{4}-\d{4}", "CRT-XXXX-1234"),
-    "Pioneer Bank": (r"PNR\d{10}", "PNR followed by 10 digits"),
-    "Lakeshore Bank": (r"LK\d{12}", "LK, the date (YYYYMMDD), then 4 digits"),
+    bank: (rf"{code}\d{{24}}", f"a 30-digit session ID starting with {code}, {bank}'s NIBSS code, then the date")
+    for bank, code in region.BANK_CODES.items() if bank != region.HOME_BANK
 }
-# Banks that put the payment date inside the transaction ID: (where the date starts, its format).
-BANK_REF_DATES: dict[str, tuple[int, str]] = {"Riverside Bank": (3, "%y%m%d"), "Lakeshore Bank": (2, "%Y%m%d")}
-WALLET_REF_FORMAT = (r"MW\d{9}", "MW followed by 9 digits")
+# Where the date sits inside the session ID, and its format (the time follows it).
+BANK_REF_DATES: dict[str, tuple[int, str]] = {bank: (6, "%y%m%d") for bank in BANK_REF_FORMATS}
+WALLET_REF_FORMAT = (r"\d{20}", region.WALLET_REF_DESC)
 FREE_MAIL_DOMAINS = {"quickmail.example", "freemail.example", "inboxly.example"}

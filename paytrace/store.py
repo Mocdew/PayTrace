@@ -59,7 +59,7 @@ class Store:
         for b in self.bank.values():
             if b["related_ref"]:
                 self.bank_by_related[b["related_ref"]].append(b)
-            m = re.match(r"GATEWISE PAYOUT (po_\w+)", b["narration"] or "")
+            m = re.match(r"PAYSTACK SETTLEMENT (STL\d+)", b["narration"] or "")
             if m:
                 self.bank_by_payout[m.group(1)] = b
         self.charges_by_payout: dict[str, list[dict]] = defaultdict(list)

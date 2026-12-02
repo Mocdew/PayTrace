@@ -8,22 +8,22 @@ For each of the shop's payments to suppliers, the guard was run *at the moment j
 
 | Payment | Count | Stopped | Asked to check | Let through |
 |---|---:|---:|---:|---:|
-| Paid the same bill again | 20 | 20 | 0 | 0 |
+| Paid the same bill again | 9 | 9 | 0 | 0 |
 | Paid a copy of an already-paid bill | 5 | 5 | 0 | 0 |
-| Paid a fraudster's account | 3 | 3 | 0 | 0 |
+| Paid a fraudster's account | 2 | 2 | 0 | 0 |
 | Mistyped account number | 1 | 1 | 0 | 0 |
-| Good payments | 345 | 0 | 20 | 325 |
+| Good payments | 310 | 0 | 18 | 292 |
 
-**Stopped 29 of 29 bad payments (100%).** Of 345 good payments, 0 would have been wrongly stopped and 20 would have needed a quick check first.
+**Stopped 17 of 17 bad payments (100%).** Of 310 good payments, 0 would have been wrongly stopped and 18 would have needed a quick check first.
 
 Bills planted around *now*:
 
 | Bill | What it really is | Guard says |
 |---|---|---|
-| BILL-5396 | copy open: original already paid; this copy is unpaid | Don't pay - a copy of BILL-5114, which is already paid |
-| BILL-5397 | copy open: original already paid; this copy is unpaid | Don't pay - a copy of BILL-5136, which is already paid |
-| BILL-5398 | copy open: original already paid; this copy is unpaid | Don't pay - a copy of BILL-5230, which is already paid |
-| BILL-5399 | copy both open: neither bill paid yet; pay only one | Check before you pay - same invoice as BILL-5255 - pay only one |
+| BILL-5357 | copy open: original already paid; this copy is unpaid | Don't pay - a copy of BILL-5319, which is already paid |
+| BILL-5358 | copy open: original already paid; this copy is unpaid | Don't pay - a copy of BILL-5233, which is already paid |
+| BILL-5359 | copy open: original already paid; this copy is unpaid | Don't pay - a copy of BILL-5073, which is already paid |
+| BILL-5360 | copy both open: neither bill paid yet; pay only one | Check before you pay - same invoice as BILL-5304 - pay only one |
 
 Monthly bills for the same amount (rent, software, insurance...) are not copies: 5 open now, 0 wrongly called a copy.
 
@@ -32,12 +32,12 @@ Monthly bills for the same amount (rent, software, insurance...) are not copies:
 | Receipt | Count | Says real | Says wait | Says fake |
 |---|---:|---:|---:|---:|
 | Real, money arrived | 10 | 10 | 0 | 0 |
-| Real, bank fee deducted | 3 | 3 | 0 | 0 |
-| Real (mobile money) | 6 | 6 | 0 | 0 |
-| Real, still on its way | 5 | 0 | 5 | 0 |
-| Real, MoWallet still confirming | 1 | 0 | 1 | 0 |
-| Made up (never sent) | 7 | 0 | 0 | 7 |
-| Made up (mobile money) | 2 | 0 | 0 | 2 |
+| Real, NIP charge deducted | 3 | 3 | 0 | 0 |
+| Real (OPay) | 6 | 6 | 0 | 0 |
+| Real, still on its way | 4 | 0 | 4 | 0 |
+| Real, OPay still confirming | 1 | 0 | 1 | 0 |
+| Made up (never sent) | 7 | 0 | 1 | 6 |
+| Made up (OPay) | 2 | 0 | 0 | 2 |
 | Amount edited | 5 | 0 | 0 | 5 |
 | Own old receipt reused | 3 | 0 | 0 | 3 |
 | Someone else's receipt | 2 | 0 | 0 | 2 |
@@ -48,7 +48,7 @@ Monthly bills for the same amount (rent, software, insurance...) are not copies:
 | ID date doesn't match | 1 | 0 | 0 | 1 |
 | Totals don't add up | 1 | 0 | 0 | 1 |
 
-**Fakes caught: 26 of 26** (0 more held as "not here yet", 0 wrongly accepted). **Real receipts confirmed: 19 of 19**, 0 wrongly called fake. Real payments still on their way: 6 of 6 correctly told to wait.
+**Fakes caught: 25 of 26** (1 more held as "not here yet", 0 wrongly accepted). **Real receipts confirmed: 19 of 19**, 0 wrongly called fake. Real payments still on their way: 5 of 5 correctly told to wait.
 
 ## 3. Bank-detail change emails
 
@@ -56,15 +56,15 @@ Monthly bills for the same amount (rent, software, insurance...) are not copies:
 |---|---:|---:|---:|---:|
 | Lookalike address, urgent | 5 | 5 | 0 | 0 |
 | Lookalike address, calm | 1 | 1 | 0 | 0 |
-| Supplier's real (hacked) mailbox | 2 | 2 | 0 | 0 |
+| Supplier's real (hacked) mailbox | 1 | 1 | 0 | 0 |
 | Hacked mailbox, similar account name | 1 | 0 | 1 | 0 |
 | Free email account | 2 | 2 | 0 | 0 |
 | Domain containing their name | 1 | 1 | 0 | 0 |
-| Genuine change | 5 | 0 | 0 | 5 |
+| Genuine change | 4 | 0 | 0 | 4 |
 | Genuine, with a deadline | 1 | 0 | 0 | 1 |
 | Genuine, new domain (rebrand) | 1 | 0 | 1 | 0 |
 | Genuine, account in a trading name | 1 | 0 | 1 | 0 |
 
-**Fraud stopped: 11 of 12** (1 more sent to a phone check, 0 missed). **Genuine changes: 8 of 8 allowed** (2 after a phone call), 0 wrongly blocked.
+**Fraud stopped: 10 of 11** (1 more sent to a phone check, 0 missed). **Genuine changes: 7 of 7 allowed** (2 after a phone call), 0 wrongly blocked.
 
 These numbers are on simulated data built alongside the checks, so real-world results will be lower. Real fraudsters adapt, and real receipts come in more layouts than the six simulated here.

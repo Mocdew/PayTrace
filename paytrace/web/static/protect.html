@@ -70,7 +70,7 @@
     <div class="pgrid" id="p-receipt" role="tabpanel" aria-labelledby="t-receipt" hidden>
       <div class="card">
         <b class="h3">A customer says "I've paid"</b>
-        <p class="small" style="margin-top:4px">Paste the text of the receipt they sent. PayTrace checks it could be real, then looks for the money at Harbor Bank or MoWallet.</p>
+        <p class="small" style="margin-top:4px">Paste the text of the receipt they sent. PayTrace checks it could be real, then looks for the money at GTBank or OPay.</p>
         <form id="f-receipt" autocomplete="off" style="margin-top:22px">
           <label class="field-label" for="rc-text">Receipt</label>
           <textarea class="input" id="rc-text" spellcheck="false" placeholder="Paste the receipt here: bank name, transaction ID, date, amount, from, to…"></textarea>
@@ -94,7 +94,7 @@
     <div class="pgrid" id="p-change" role="tabpanel" aria-labelledby="t-change" hidden>
       <div class="card">
         <b class="h3">"We've changed our bank details"</b>
-        <p class="small" style="margin-top:4px">Fill in what the email says. PayTrace checks the sender, asks Harbor Bank who really holds the new account, and reads the email for warning signs.</p>
+        <p class="small" style="margin-top:4px">Fill in what the email says. PayTrace checks the sender, runs a NIBSS name enquiry on the new account, and reads the email for warning signs.</p>
         <form id="f-change" autocomplete="off">
           <div class="form-grid">
             <div class="full"><label class="field-label" for="ch-sup">Says it's from</label><select class="input sm" id="ch-sup" required><option value="">Choose a supplier…</option></select></div>
@@ -134,7 +134,7 @@
 
 <script>
 const ic = (n, cls = '') => `<span class="${cls}" style="display:inline-grid">${PT.ICONS[n]}</span>`;
-const BANKS = ['Summit Bank', 'Riverside Bank', 'Crest Bank', 'Pioneer Bank', 'Lakeshore Bank'];
+const BANKS = ['Access Bank', 'Zenith Bank', 'First Bank', 'UBA', 'Fidelity Bank'];
 const TAGS = {
   pay: { stop: ['danger', "Don't pay"], wait: ['warn', "Don't pay again"], check: ['warn', 'Check first'], info: ['ok', 'Safe to pay'], ok: ['ok', 'Safe to pay'] },
   receipt: { real: ['ok', 'Real'], real_short: ['warn', 'Real, short'], wait: ['info', 'Not here yet'], not_found: ['danger', 'Not found'],

@@ -7,8 +7,8 @@ from paytrace import ask
 
 
 @pytest.fixture(scope="module")
-def report(agent):
-    return agent.report("TXN111728")  # card payment held by the gateway for a risk review
+def report(agent, held):
+    return agent.report(held)  # card payment held by Paystack for a risk review
 
 
 @pytest.mark.parametrize("question,expect", [
@@ -47,7 +47,8 @@ def test_claude_gets_the_report_and_the_conversation(report):
     assert res == {"answer": "It's held for a risk review.", "source": "claude"}
     kw = fake.calls[0]
     assert kw["model"] == ask.MODEL
-    assert "ch_158b809f411731" in kw["system"][1]["text"]  # the report is in the prompt
+    charge = next(r["ref"] for r in report["records"] if r["system"] == "gateway")
+    assert charge in kw["system"][1]["text"]  # the report is in the prompt
     assert [m["role"] for m in kw["messages"]] == ["user", "assistant", "user"]
     assert kw["messages"][-1]["content"] == "Why is it held?"
 

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import re
 
-NAME_STOPWORDS = {"LTD", "INC", "LLC", "CO", "AND", "THE"}
+NAME_STOPWORDS = {"LTD", "INC", "LLC", "CO", "AND", "THE", "NIG"}
 
 
 def compact(text: str | None) -> str:
@@ -86,7 +86,7 @@ def invoice_key(ref: str | None) -> str:
     return key
 
 
-NAME_NOISE = {"LTD", "INC", "LLC", "CO", "AND", "THE", "LIMITED", "PLC"}
+NAME_NOISE = {"LTD", "INC", "LLC", "CO", "AND", "THE", "LIMITED", "PLC", "NIG", "ENTERPRISES", "VENTURES"}
 
 
 def name_words(name: str | None) -> set[str]:
