@@ -23,7 +23,8 @@ jobs:
           HF_SPACE: ${{ vars.HF_SPACE }}
         run: |
           cp deploy/huggingface/README.md README.md
-          rm -rf .github
+          # Hugging Face refuses plain-git pushes that contain images; the Space doesn't need the README screenshots.
+          rm -rf .github docs/screenshots
           git config user.name "deploy"
           git config user.email "deploy@users.noreply.github.com"
           git checkout --orphan space
