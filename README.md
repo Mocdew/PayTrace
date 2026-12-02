@@ -1,204 +1,213 @@
 # PayTrace
 
+[![tests](https://github.com/Mocdew/PayTrace/actions/workflows/tests.yml/badge.svg)](https://github.com/Mocdew/PayTrace/actions/workflows/tests.yml)
+
 **An AI agent for small businesses that finds out what happened to a payment.**
-Paste a transaction ID (or upload a receipt), and PayTrace traces the payment across your bank, card gateway and
-mobile money wallet, tells you where the money is, whether it's *actually* late, why it went wrong, and what to do.
-It also stops you paying the same bill twice and catches fake "I've paid" receipts.
 
-> Status: **Stage 3 of 5 done** - simulated payment world, the AI agent and Investigate screen, and the Protect screen. Everything runs locally and offline.
+Paste a transaction ID and PayTrace traces it across the bank, the card gateway and the mobile money wallet. It
+tells you where the money is right now, whether it's *actually* late, why it went wrong, and what to do, with the
+letter already drafted. It also checks *before* money moves: it stops you paying the same bill twice, catches fake
+"I've paid" receipts, and flags emails asking you to change a supplier's bank details.
 
-## The 19 features (all planned)
+Everything runs on a simulated shop with six months of payment history. The agent is scored against a hidden answer
+key it never sees.
 
-| Area | Features |
-|---|---|
-| Basics | ID/amount/date search, journey timeline, plain-English verdict, case history |
-| Finding the money | One ID across every system, works from uploaded statements/receipts, "where is the money right now?" |
-| Predicting | "Is it actually late?", silent-failure radar, provider outage detector |
-| Protecting | Double-payment guard, fake receipt checker, wrong-recipient / impostor alert |
-| Fixing | Root-cause diagnosis, auto-drafted trace/complaint, auto-updates the books |
-| Sharing & learning | Shareable tracking link, chat with the agent, learns from every case |
+![The agent's report for a card payment the gateway is holding](docs/screenshots/investigate.png)
 
-## Build stages
+## The problem
 
-1. **Simulated world and data** ✅
-2. **Agent + Investigate screen** ✅
-3. **Protection features (double-payment guard, receipt checker, impostor alert)** ✅
-4. Prediction features (is-it-late, radar, outage detector)
-5. Polish (tracking link, books, chat)
+A small online shop gets paid three ways: bank transfer, card (through a gateway like Stripe) and mobile money.
+When a customer says "I paid" and the money isn't there, or a supplier says they never got paid, the owner has to
+log in to three dashboards, each showing only part of the story, each with its own reference format.
 
-## Stage 1: the simulated world
+- A bank transfer reference is whatever the customer typed, and the bank mangles it.
+- A card payment shows up as a gateway charge, then a daily payout batch, then a single line on the bank statement.
+- A transfer sent at 15:05 on a Friday before a holiday isn't late on Monday. It just looks late.
 
-A made-up online shop, **Demo Shop**, with 6 months of history (1 Jun – 2 Dec 2026). "Now" is fixed at
-**Wed 2 Dec 2026, 09:00**.
+Working out *where the money is* and *whether to worry* takes the owner an hour, every time. PayTrace does it in
+a second and shows its working.
 
-- **300 customers, 40 suppliers**, each with hidden habits: how they write payment references, which way they pay,
-  whether their bank shaves a fee off.
-- **About 3,900 payments** across three simulated providers, each with its own reference format and only part of
-  the story:
-  - **Harbor Bank**: the shop's bank account (`HB…` refs, messy narrations).
-  - **Gatewise**: the card gateway (`ch_…` charges, paid out in daily batches `po_…`).
-  - **MoWallet**: mobile money (`MW…` refs).
-- **Realistic banking rules**: 15:00 cut-off, weekends, holidays, and some banks slower than others.
-- **Planted problems**: declines, delays, stuck transfers, name-mismatch returns, chargebacks, recalls, short
-  payments, duplicates, fraud (supplier bank details "updated" by email), and three provider outages. One outage is
-  still happening at "now".
-- **15 showcase cases** near "now" for the demo. They're listed in [DEMO_CASES.md](DEMO_CASES.md).
+## What it does
 
-There are two databases:
+### Investigate: "where's my money?"
 
-| File | What it holds | Who reads it |
-|---|---|---|
-| `data/paytrace.db` | The business's ledger + what each provider reports *up to now* | The app and the AI agent |
-| `data/ground_truth.db` | The answer key: what really happened, including the future | Only for scoring the models |
+Type a transaction ID, a bank or gateway reference, an invoice number, an amount or a name. The agent:
 
-The agent never sees the answer key. That's how we'll prove it really works.
-
-## Stage 2: the agent and the Investigate screen
-
-Paste a transaction ID (or `HB…`/`ch_…`/`MW…`/`po_…` reference, invoice, amount or name) and the agent:
-
-1. looks the payment up in your books
-2. finds it at the right provider with the **linking model**, even when the reference is mangled
+1. finds the payment in the shop's books
+2. finds it at the right provider with a **matching model**, even when the reference is mangled or missing
 3. follows the money through gateway payouts, returns and recalls
 4. shows **where the money is right now** on a money map
-5. compares with how long such payments normally take
+5. compares how long it has taken with how long that kind of payment normally takes
 6. diagnoses the **cause** in plain English
-7. checks for **double payments**, **wrong accounts** and **books that disagree with reality**
-8. lists what to do and **drafts the letter** (trace request, recall, customer chase...)
+7. checks for **double payments**, **payments to a fraudster's account** and **books that disagree with reality**
+8. lists what to do and **drafts the letter**: a trace request, a recall, or a reminder to the customer
 
-Every step is shown under "How the agent worked it out", and every investigation is saved in **Case history**.
+Every step is shown, and every investigation is saved in Case history.
 
-**How the linking model learns without labelled data:** payments where the reference has the exact ID and the
-amount matches are certain. Those *easy* cases train a logistic-regression model. Each easy case is also shown
-with its reference hidden or mangled, and with its amount shaved by a fee or mistyped, so the model learns to
-match on account, name, amount patterns and timing. A final "leftovers" pass pairs the last unmatched payment
-and record from the same account.
+### Ask about this payment
 
-### Scorecard (vs the hidden answer key)
+Under each report is a chat box. With an `ANTHROPIC_API_KEY` set, **Claude** answers questions like "when will I
+get it?" or "rewrite the letter more firmly". Without a key, an **offline helper** answers from the right part of
+the report. Either way the answer comes only from the agent's report, never from guesswork.
 
-Full report: [reports/stage2_scorecard.md](reports/stage2_scorecard.md)
+![Chat about a payment](docs/screenshots/chat.png)
+
+### Protect: catch it before the money moves
+
+- **Before you pay.** Pick a bill and get **Safe to pay**, **Check first** or **Don't pay**, with the reason: it's
+  already paid, a payment for it is still on its way, it's a copy of another bill under a slightly different
+  number (`UP02294-COPY`, `REMINDER UP02294`), or the bank's name check says the account belongs to someone else.
+- **Receipt checker.** Paste a customer's "I've paid" receipt. PayTrace checks it *could* be real (paid to your
+  account, a valid ID format for that bank, dates that add up), then looks for the money. It recognises **edited
+  amounts**, **reused receipts**, **someone else's receipt**, **impossible receipts** and **reversed payments**.
+- **Bank-detail change.** For an email saying "we've changed our bank details", PayTrace checks for lookalike sender
+  addresses (`coastal-31` vs `coastal31`), who the bank says holds the new account, and pressure to rush.
+
+![The Protect screen](docs/screenshots/protect.png)
+
+## How it works
+
+```mermaid
+flowchart LR
+    SIM["Simulator<br/>6 months of a shop's payments,<br/>with planted problems"] --> VIS[("paytrace.db<br/>what the business can see")]
+    SIM --> KEY[("ground_truth.db<br/>the answer key")]
+    VIS --> AGENT["Investigator agent<br/>matching model · timing · diagnosis"]
+    VIS --> PROT["Protect checks<br/>bills · receipts · bank changes"]
+    AGENT --> WEB["Web app<br/>Investigate · Protect · Case history"]
+    PROT --> WEB
+    AGENT --> CHAT["Chat<br/>Claude, or offline helper"]
+    CHAT --> WEB
+    KEY -. only the scorecards read it .-> EVAL["Scorecards + tests"]
+    AGENT -.-> EVAL
+    PROT -.-> EVAL
+```
+
+**A realistic simulated world.** Real bank data isn't available for a project like this, so PayTrace builds its
+own: a shop with 300 customers, 40 suppliers and about 3,900 payments across three made-up providers (Harbor Bank,
+Gatewise, MoWallet). Each customer has habits (how they write references, whether their bank takes a fee) and each
+provider has its own rules (15:00 cut-off, weekends, holidays, slow banks). The simulator plants the problems a real
+shop sees: declines, stuck transfers, name-mismatch returns, chargebacks, double payments, fake receipts,
+bank-detail fraud and provider outages.
+
+**An answer key the agent never sees.** The simulator writes two databases: what the business can see "now", and
+what really happened, including the future. The agent and the app only open the first. The scorecards compare the
+agent's answers with the second. That's how the numbers below are honest.
+
+**A matching model that teaches itself.** Nobody labels which bank line belongs to which payment. Payments where the
+reference contains the exact ID and the amount matches are certain, so those train a logistic-regression model.
+Each of those easy cases is then shown again with the reference hidden or mangled and the amount shaved by a fee,
+so the model learns to match on account, name, amount patterns and timing instead.
+
+**Checks replayed at the moment of decision.** The "before you pay" guard is scored by replaying every past
+supplier payment at the second before it was made, seeing only what was known then.
+
+**Claude only puts the facts into words.** The investigation itself is deterministic Python. Claude
+(`claude-opus-5-5`) gets the finished report and the question, and is told to answer only from the report. If
+Claude is unavailable, declines, or the daily cap for the demo is reached, the offline helper answers instead, so
+the chat never breaks.
+
+## How I know it works
+
+Scored against the hidden answer key (full reports: [Stage 2](reports/stage2_scorecard.md),
+[Stage 3](reports/stage3_scorecard.md)):
 
 | Check | Result |
 |---|---|
-| Linked to the right provider record | **3,904 / 3,906 (99.9%)**, no wrong links |
-| "Where is the money right now?" | **99.9%** |
-| Cause of failed/returned/reversed payments | **159 / 159** |
-| Bill paid twice (incl. copies of a bill) | 23 caught, 0 missed, 0 false alarms |
+| Linked to the right provider record | **3,925 / 3,927 (99.9%)**, no wrong links |
+| "Where is the money right now?" | **99.9%** correct |
+| Cause of failed, returned or reversed payments | **159 / 159** |
+| Bill paid twice | 23 caught, 0 missed, 0 false alarms |
 | Paid to a fraudster's account | 3 caught, 0 missed, 0 false alarms |
-| Books say paid but money isn't there | 39 caught, 0 missed, 0 false alarms |
+| Before you pay, replayed on every past supplier payment | **29 / 29 bad payments stopped**, 0 of 345 good ones wrongly stopped |
+| Fake receipts | **26 / 26 caught**; 19 / 19 real ones confirmed |
+| Fraudulent bank-detail emails | 11 / 12 called fraud, the 12th sent to a phone check, none let through |
 
-These numbers are on simulated data built alongside the agent. Real bank data will be messier, so expect lower
-scores until Stage 6 tests it against real providers. The live outage delays are mostly *not* flagged yet: each
-one looks normal on its own, and spotting them is the Stage 4 outage detector's job.
+There are also 34 automated tests (`tests/`), which GitHub runs on every change. They check the scores above
+don't slip, that the agent can't see the answer key, that every demo case gets a full report, and that the chat
+falls back correctly when Claude fails.
 
-## Stage 3: Protect
+## Limits, and what it would take to go live
 
-Three checks you run *before* money moves. All three only read `data/paytrace.db`; nothing calls an AI service.
+These numbers come from simulated data, built alongside the agent. Real data is messier, so expect lower scores.
 
-- **Before you pay.** Pick a bill (or type a payment with no bill). PayTrace answers **Safe to pay**,
-  **Check first** or **Don't pay**, and says why: the bill is already paid, a payment for it is still on its way
-  (paying again won't speed it up), it has *already* gone out twice (stop the second one), it's a copy of another
-  bill sent under a slightly different number (`UP02294`, `UP02294-COPY`, `REMINDER UP02294`...), it's the same
-  amount as another bill a few days earlier, or the money would go to an account the bank's name check says
-  belongs to someone else. Monthly bills for the same amount (rent, software) are recognised as normal.
-- **Receipt checker.** Paste the text of a customer's "I've paid" receipt. PayTrace reads it (five bank layouts
-  plus MoWallet), checks it *could* be true (paid to your account, a real transaction-ID format for that bank,
-  a date in the past that matches the date inside the ID, totals that add up), then looks for the money at
-  Harbor Bank or MoWallet. Verdicts: **Real**, **Real, short** (a bank fee was deducted), **Not here yet**
-  (still inside the normal time for that bank), **Not found**, **Edited** (the ID is real but the amount was
-  changed), **Reused** (an old receipt, or someone else's), **Impossible** and **Reversed**.
-  Photo upload waits until an AI model is plugged in.
-- **Bank-detail change.** For an email saying "we've changed our bank details": is the sender's address a
-  lookalike of the one on file (`coastal-31` vs `coastal31`, a free-mail account, a domain that just contains
-  their name)? Who does Harbor Bank's name check say holds the new account? Does the email push you to rush?
-  Verdicts: **Looks genuine**, **Phone first** (on the number you already have) or **Fraud**. If you already
-  acted on a fraudulent email, it lists the payments that went to the fraudster.
-
-Each answer comes with what to do, a drafted letter you can copy, and every step PayTrace took. The top of the
-screen is a watchlist of everything waiting: bills, receipts from the last 14 days, bank-detail emails, and
-bills that have been paid twice where one payment can still be stopped.
-
-The demo data has new material for this: 51 customer receipts, 20 bank-detail emails, a name-check register,
-and copy bills. The Protect demo cases are listed in [DEMO_CASES.md](DEMO_CASES.md).
-
-### Scorecard (vs the hidden answer key)
-
-Full report: [reports/stage3_scorecard.md](reports/stage3_scorecard.md)
-
-| Check | Result |
-|---|---|
-| Before you pay, replayed at the moment of every past supplier payment | **29 / 29 bad payments stopped**, 0 of 345 good ones wrongly stopped (20 asked for a quick check) |
-| Fake receipts | **26 / 26 caught** |
-| Real receipts | **19 / 19 confirmed**, and 6 / 6 still on their way told to wait |
-| Fraudulent bank-detail emails | **11 / 12 called fraud**, the 12th sent to a phone check (none let through) |
-| Genuine bank-detail changes | **8 / 8 allowed** (2 after a phone call), none blocked |
-
-The same caveat applies: this is simulated data built alongside the checks. Real fraudsters adapt, and real
-receipts come in more layouts.
+- **Data access is the hard part.** A real version needs read access to each business's bank account (open
+  banking), card gateway and mobile money wallet. That means a partnership or aggregator for every provider,
+  compliance work, and businesses willing to grant access to a new tool. This project simulates that layer.
+- **Real fraudsters adapt.** The receipt checker knows six simulated layouts. Real receipts come in many more, and
+  photos of receipts would need an image model.
+- **Not built:** predicting delays before they happen, and spotting a provider outage from many payments stuck
+  at once. The demo has a live outage the agent doesn't flag as one yet.
 
 ## Run it
+
+Needs Python 3.9+.
 
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-.venv/bin/python scripts/build_world.py          # builds data/ and prints a summary
+.venv/bin/python scripts/build_world.py          # builds data/ (under a second)
 .venv/bin/python scripts/serve.py                # then open http://127.0.0.1:8000
-.venv/bin/python scripts/evaluate.py             # Stage 2 scorecard vs the answer key
+```
+
+To have Claude answer in the chat, set `ANTHROPIC_API_KEY` before starting the server. Optional settings:
+`PAYTRACE_CLAUDE_MODEL` (default `claude-opus-5-5`) and `PAYTRACE_CLAUDE_DAILY_LIMIT` (default 200 Claude answers
+a day, then the offline helper takes over).
+
+Tests and scorecards:
+
+```bash
+.venv/bin/pip install -r requirements-dev.txt
+.venv/bin/python -m pytest -q
+.venv/bin/python scripts/evaluate.py             # Stage 2 scorecard
 .venv/bin/python scripts/evaluate_protection.py  # Stage 3 scorecard (add --misses to list errors)
 ```
 
-Use `--seed N` for a different random world.
+Use `build_world.py --seed N` for a different random world. The demo cases are listed in
+[DEMO_CASES.md](DEMO_CASES.md).
 
-## The web app
+## Put it online for free
 
-Five screens, styled after the [Bearer](https://bearer-near.vercel.app/) site (dark by default, light mode toggle,
-gold accent, Geist fonts):
+The `Dockerfile` builds a self-contained image with the demo data baked in. It runs on any Docker host and
+listens on `$PORT` (default 7860).
 
-- **Home**: what PayTrace does, with real examples from the demo data.
-- **Investigate**: type a transaction ID (or just the number), a bank/gateway/wallet reference, an invoice, an
-  amount or a name. One match opens the agent's full report; several show a list to pick from. The report has:
-  - the **verdict**, plus any alerts (paid twice, wrong account, books that disagree)
-  - a **money map** showing where the money is right now
-  - **what to do**, with a **drafted letter** you can copy (nothing is ever sent)
-  - **why**: the cause, and how long this payment has taken against how long it normally takes
-  - other payments for the same invoice
-  - the **evidence**: every provider record, how sure the matching model is, and why it matched
-  - **how the agent worked it out**, step by step, and the whole journey on one timeline
-- **Protect**: before you pay, the receipt checker and the bank-detail change check (see Stage 3 above).
-- **Demo cases**: the 15 showcase cases as cards; click one to investigate it.
-- **Case history**: every investigation is saved; reopen any of them exactly as it stood.
+**Hugging Face Spaces** (free, no card needed):
 
-The app opens the payment databases read-only and saves investigations to `data/cases.db`. The agent only uses
-`data/paytrace.db`; the Demo cases page reads each case's title and story (never its outcome) from the answer-key
-file. Fonts load from Google Fonts and fall back to system fonts offline.
+1. Create a new Space at [huggingface.co/new-space](https://huggingface.co/new-space) and choose **Docker** as the SDK.
+2. Create a Hugging Face access token with **write** permission.
+3. In this GitHub repo's **Settings → Secrets and variables → Actions**, add a secret `HF_TOKEN` with that token
+   and a variable `HF_SPACE` set to `your-hf-username/space-name`.
+4. Push to `main`, or run the **deploy to Hugging Face** workflow by hand. The Space builds and goes live in a few
+   minutes.
+5. Optional: add `ANTHROPIC_API_KEY` as a secret in the Space's settings to turn on Claude in the chat.
+
+Case history on the hosted demo resets whenever the Space restarts.
+
+## More screens
+
+| Home | Demo cases |
+|---|---|
+| ![Home](docs/screenshots/home.png) | ![Demo cases](docs/screenshots/demo-cases.png) |
 
 ## Project layout
 
 ```
 paytrace/
-  db.py              database layout (visible + answer key)
-  store.py           in-memory view of what the business can see
-  text.py            fuzzy reference / name matching
-  linking.py         ID-linking model (self-taught logistic regression)
-  timing.py          how long payments normally take
-  knowledge.py       status codes explained in plain English
   agent.py           the investigator agent
-  protect.py         the three protection checks
-  cases.py           case history
-  web/
-    server.py        FastAPI app: JSON API + pages
-    trace.py         shop details and the demo-case list
-    static/          HTML, CSS and JS for the screens
-  sim/
-    world.py         the payment-world simulator
-    calendar.py      business days, holidays, cut-off
-    names.py         made-up names
-    protection.py    plants copy bills, receipts and bank-detail emails
-scripts/
-  build_world.py     generate the world + summary + DEMO_CASES.md
-  serve.py           start the web app
-  evaluate.py        score the agent against the answer key
-  evaluate_protection.py  score the protection checks
+  linking.py         self-taught matching model (logistic regression)
+  timing.py          how long payments normally take
+  knowledge.py       provider status codes explained in plain English
+  protect.py         the three Protect checks
+  ask.py             chat: Claude, or the offline helper
+  store.py, text.py  in-memory view of the books; fuzzy reference and name matching
+  db.py, cases.py    database layout; case history
+  sim/               the payment-world simulator (calendar, names, planted problems)
+  web/               FastAPI app and the HTML/CSS/JS screens
+scripts/             build the world, serve the app, score the agent
+tests/               automated tests (run on GitHub for every change)
 reports/             scorecards
-data/                generated databases (rebuildable)
+deploy/              Hugging Face Space card
+Dockerfile           image for hosting
 ```
+
+Built with Python, FastAPI, scikit-learn and the Anthropic SDK. The interface is plain HTML, CSS and JavaScript,
+styled after the [Bearer](https://bearer-near.vercel.app/) site.

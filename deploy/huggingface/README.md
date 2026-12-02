@@ -11,7 +11,7 @@ short_description: AI agent that finds out what happened to a payment
 
 # PayTrace
 
-Live demo of [PayTrace](https://github.com/Mocdew/Reconcile): an AI agent for small businesses that traces a payment
+Live demo of [PayTrace](https://github.com/Mocdew/PayTrace): an AI agent for small businesses that traces a payment
 across bank, card gateway and mobile money, says where the money is and what to do, and catches fake receipts and
 double payments. Everything runs on a simulated shop's data.
 
