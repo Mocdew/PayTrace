@@ -224,5 +224,4 @@ deploy/              Hugging Face Space card
 Dockerfile           image for hosting
 ```
 
-Built with Python, FastAPI, scikit-learn and the Anthropic SDK. The interface is plain HTML, CSS and JavaScript,
-styled after the [Bearer](https://bearer-near.vercel.app/) site.
+Built with Python, FastAPI, scikit-learn and the Anthropic SDK.
