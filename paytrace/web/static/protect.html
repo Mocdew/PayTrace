@@ -155,7 +155,7 @@ function hydrateIcons(root = document) {
 function watchCard(tab, label, total, rows) {
   return `<button type="button" class="wcard" data-tab="${tab}">
     <span class="eyebrow dim">${label}</span>
-    <span class="wnum">${total}</span>
+    <span class="wnum" data-count="${total}">${total}</span>
     <ul>${rows.map(([n, text, tone]) => `<li class="t-${tone}"><span class="pip"></span><b>${n}</b>${PT.esc(text)}</li>`).join('')}</ul>
   </button>`;
 }
@@ -180,6 +180,7 @@ async function loadWatch() {
         [c.phone.length, 'need a phone call first', 'warn'],
         [c.total - c.stop.length - c.phone.length, 'look genuine', 'ok'],
       ]);
+    PT.reveal(document.getElementById('watch'), '.wcard');
     document.getElementById('c-pay').textContent = b.stop.length + b.wait.length + b.check.length || '';
     document.getElementById('c-receipt').textContent = r.bad.length || '';
     document.getElementById('c-change').textContent = c.stop.length + c.phone.length || '';
@@ -273,6 +274,7 @@ function stepsCard(steps) {
 function layout(main, steps) {
   document.getElementById('result').innerHTML = `<div class="res-grid" style="padding-bottom:96px">
     <div style="display:grid;gap:20px;min-width:0">${main}</div>${stepsCard(steps)}</div>`;
+  PT.reveal(document.getElementById('result'), '.res-grid > div > .card, .res-grid > aside');
   const ob = document.getElementById('open-letter');
   if (ob) ob.addEventListener('click', openLetter);
 }
@@ -392,6 +394,7 @@ async function copyLetter(e) {
 
 document.addEventListener('DOMContentLoaded', () => {
   hydrateIcons();
+  PT.reveal(document, '.tabs, .pgrid > .card');
   document.querySelectorAll('.tabs [role=tab]').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
   document.querySelector('.tabs').addEventListener('keydown', (e) => {
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;

@@ -442,11 +442,8 @@ dialog.letter pre { margin: 0; padding: 20px 24px; max-height: 52vh; overflow: a
 .skeleton { border-radius: 20px; background: linear-gradient(90deg, var(--surface), var(--raised), var(--surface)); background-size: 200% 100%; animation: sk 1.4s infinite; min-height: 300px; border: 1px solid var(--line); }
 @keyframes sk { to { background-position: -200% 0; } }
 
-/* reveal on scroll */
-.reveal { opacity: 0; transform: translateY(14px); transition: opacity .6s ease, transform .6s ease; }
-.reveal.in { opacity: 1; transform: none; }
+/* Reveal on scroll and the other animations live in "motion" at the end of this file. */
 @media (prefers-reduced-motion: reduce) {
-  .reveal { opacity: 1; transform: none; transition: none; }
   html { scroll-behavior: auto; }
   .skeleton { animation: none; }
 }
@@ -534,3 +531,72 @@ textarea.input { height: auto; min-height: 236px; padding: 12px 14px; line-heigh
 #chat .search { margin-top: 14px; }
 #chat .search .input { height: 48px; }
 #chat .search .btn { height: 48px; }
+
+/* ---------- motion ----------
+   Every animation is short (under a second, apart from the slow float on the home page cards) and only runs when
+   the visitor's device allows motion. app.js marks things .reveal / .in as they scroll into view, staggers
+   several that appear together, and counts numbers up. */
+:root { --ease-out: cubic-bezier(.2, .7, .2, 1); }
+
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.96); } }
+@keyframes slide-in { from { opacity: 0; transform: translateX(-16px); } }
+@keyframes drop-a { from { opacity: 0; transform: translateY(-40px) rotate(-14deg); } }
+@keyframes drop-b { from { opacity: 0; transform: translateY(-40px) rotate(11deg); } }
+@keyframes float-a { 50% { transform: translateY(-8px) rotate(-5deg); } }
+@keyframes float-b { 50% { transform: translateY(-6px) rotate(3deg); } }
+@keyframes ping { from { opacity: .7; transform: scale(1); } to { opacity: 0; transform: scale(2.6); } }
+@keyframes breathe { 50% { opacity: .45; } }
+@keyframes turn { from { opacity: 0; transform: rotate(-90deg) scale(.6); } }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Fade up as things scroll into view */
+  .reveal:not(.in) { opacity: 0; }
+  .reveal.in { animation: rise .6s var(--ease-out) backwards; }
+
+  /* Home: the hero builds itself, then the two cards float */
+  .hero::before { animation: fade 1.2s ease backwards; }
+  .hero .split > div:first-child > * { animation: rise .7s var(--ease-out) backwards; }
+  .hero .split > div:first-child > :nth-child(2) { animation-delay: .08s; }
+  .hero .split > div:first-child > :nth-child(3) { animation-delay: .16s; }
+  .hero .split > div:first-child > :nth-child(n+4) { animation-delay: .24s; }
+  .hero-stage .pc-a { animation: drop-a .9s .25s var(--ease-out) backwards, float-a 6s 1.4s ease-in-out infinite; }
+  .hero-stage .pc-b { animation: drop-b .9s .4s var(--ease-out) backwards, float-b 7s 1.6s ease-in-out infinite; }
+  .hero-stage .toast { animation: pop .5s .8s var(--ease-out) backwards; }
+  .hero-stage .panel { animation: pop .5s .95s var(--ease-out) backwards; }
+
+  /* Other pages: the intro slides in line by line */
+  .page-top .wrap:not(.split) > *, .page-top .split > div > *, .page-top .split > aside { animation: rise .7s var(--ease-out) backwards; }
+  .page-top .wrap:not(.split) > :nth-child(2), .page-top .split > div > :nth-child(2) { animation-delay: .07s; }
+  .page-top .wrap:not(.split) > :nth-child(3), .page-top .split > div > :nth-child(3) { animation-delay: .14s; }
+  .page-top .wrap:not(.split) > :nth-child(n+4), .page-top .split > div > :nth-child(n+4), .page-top .split > aside { animation-delay: .21s; }
+  .page-top .wrap > .watch, .page-top #twice { animation: none; } /* Protect: these cards arrive later and animate themselves */
+  .hero h1 .muted-head, .page-top h1 .muted-head { animation: fade .9s .35s ease backwards; }
+
+  /* Warnings slide in; chat messages rise into place while the agent "breathes" as it thinks */
+  .strip { animation: slide-in .5s .15s var(--ease-out) backwards; }
+  .msg { animation: pop .35s var(--ease-out) backwards; }
+  .msg.agent.pending .msg-body { animation: breathe 1.4s ease-in-out infinite; }
+
+  /* Journey timelines step in one stop at a time (delays set in app.js) and "now" pulses */
+  .reveal.in .tl li { animation: rise .5s var(--ease-out) backwards; }
+  .tl .dot.now::after {
+    content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid var(--accent);
+    animation: ping 2s var(--ease-out) infinite;
+  }
+
+  /* Buttons lift, arrows nudge forward, clickable cards rise */
+  .btn:hover:not(:active) { transform: translateY(-1px); }
+  .btn [data-i="arrow"], .link-accent [data-i="arrow"] { transition: transform .2s var(--ease-out); }
+  .btn:hover [data-i="arrow"], .link-accent:hover [data-i="arrow"],
+  .use:hover .link-accent [data-i="arrow"], .case:hover .link-accent [data-i="arrow"] { transform: translateX(3px); }
+  .use { transition: transform .2s var(--ease-out), border-color .2s; }
+  .use:hover { transform: translateY(-3px); border-color: var(--line-strong); }
+
+  /* Switching light/dark: colours cross-fade and the sun/moon turns */
+  .theme-fade, .theme-fade *, .theme-fade *::before, .theme-fade *::after {
+    transition: background-color .35s ease, border-color .35s ease, color .35s ease, fill .35s ease, stroke .35s ease !important;
+  }
+  .icon-btn.turn svg { animation: turn .45s var(--ease-out); }
+}
