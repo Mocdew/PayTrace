@@ -7,14 +7,18 @@ Two separate SQLite files:
 * ``data/ground_truth.db`` – the simulator's answer key (what really happened,
   including events that haven't happened yet). The agent never reads this; it
   is only used to score the models and to explain the demo.
+
+Both live in ``data/`` unless ``PAYTRACE_DATA_DIR`` points somewhere else (the Vercel entry point uses /tmp,
+the only folder it can write to).
 """
 from __future__ import annotations
 
+import os
 import sqlite3
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DATA_DIR = ROOT / "data"
+DATA_DIR = Path(os.environ.get("PAYTRACE_DATA_DIR") or ROOT / "data")
 VISIBLE_DB = DATA_DIR / "paytrace.db"
 TRUTH_DB = DATA_DIR / "ground_truth.db"
 

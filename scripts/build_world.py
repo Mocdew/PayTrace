@@ -5,15 +5,13 @@ Usage:  .venv/bin/python scripts/build_world.py [--seed 7]
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from paytrace import db  # noqa: E402
-from paytrace.sim.world import WorldBuilder  # noqa: E402
+from paytrace.sim.build import build  # noqa: E402
 
 PROBLEM_LABELS = {
     "normal": "Normal",
@@ -47,10 +45,7 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=7)
     args = ap.parse_args()
 
-    world = WorldBuilder(seed=args.seed).build()
-    visible = db.create_fresh(db.VISIBLE_DB, db.VISIBLE_SCHEMA)
-    truth = db.create_fresh(db.TRUTH_DB, db.TRUTH_SCHEMA)
-    stats = world.write(visible, truth)
+    world, visible, truth, stats = build(args.seed)
 
     print(f"\nSimulated world built (seed {args.seed}). 'Now' is {world.now:%a %d %b %Y, %H:%M}.\n")
     print("What the business and the agent can see (data/paytrace.db):")
@@ -110,9 +105,6 @@ def main() -> None:
         if not shown:
             print("      (no provider has any record of it)")
         print(f"      answer key → {key}")
-    # Shortcut list for the app: IDs and the customer's/supplier's story only - no answers.
-    (db.DATA_DIR / "demo_shortcuts.json").write_text(json.dumps(
-        [dict(txn_id=c["txn_id"], title=c["title"], story=c["story"]) for c in cases], indent=1))
 
     # ------------------------------------------------------------- Stage 3
     print("\nStage 3 protection material:")
@@ -135,8 +127,6 @@ def main() -> None:
                 md.append(f"| `{c['ref']}` | {c['title']} | {c['story']} | {c['answer']} |")
         md.append("")
     (Path(__file__).resolve().parent.parent / "DEMO_CASES.md").write_text("\n".join(md) + "\n")
-    (db.DATA_DIR / "protect_shortcuts.json").write_text(json.dumps(
-        [dict(feature=c["feature"], ref=c["ref"], title=c["title"], story=c["story"]) for c in protect], indent=1))
 
 if __name__ == "__main__":
     main()
