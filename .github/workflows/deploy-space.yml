@@ -1,0 +1,32 @@
+name: deploy to Hugging Face
+
+# Pushes main to a Hugging Face Space, which builds the Dockerfile and serves the demo.
+# Setup (once): create a Docker Space, then in GitHub repo settings add
+#   secret HF_TOKEN  = a Hugging Face write token
+#   variable HF_SPACE = <your-hf-username>/<space-name>
+# Optional: add ANTHROPIC_API_KEY as a secret in the Space's own settings to turn on Claude chat.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    if: ${{ vars.HF_SPACE != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Push to the Space
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE: ${{ vars.HF_SPACE }}
+        run: |
+          cp deploy/huggingface/README.md README.md
+          rm -rf .github
+          git config user.name "deploy"
+          git config user.email "deploy@users.noreply.github.com"
+          git checkout --orphan space
+          git add -A
+          git commit -qm "Deploy ${GITHUB_SHA::7}"
+          git push --force "https://user:${HF_TOKEN}@huggingface.co/spaces/${HF_SPACE}" space:main
