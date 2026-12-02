@@ -100,6 +100,8 @@ class Investigator:
         s = self.store
         if not q:
             return "none", "Type a transaction ID, provider reference, invoice number, amount or name."
+        if q.isdigit() and f"TXN{q}" in s.ledger:  # the number alone works too
+            return "txn", f"TXN{q}"
         m = re.fullmatch(r"(?i)txn[\s\-_]*(\d{4,})", q)
         if m:
             txn = f"TXN{m.group(1)}"
@@ -192,6 +194,10 @@ class Investigator:
             a["location"]["nodes"][2] = "Unknown account"
             a["location"].update(tone="bad", headline=f"Delivered - but not to {cp['name']}'s account on file",
                                  detail=a["location"]["detail"] + " That account may belong to a fraudster.")
+            for j in a["journey"]:  # the bank's "credited" is true, but not to the person we meant to pay
+                if j["system"] == "bank" and j["title"].startswith(f"Credited to {cp['name']}"):
+                    j.update(title=f"Credited to account …{txn['dest_account'][-4:]} at {txn['dest_bank']}",
+                             detail=f"not {cp['name']}'s account on file", state="bad")
         a["journey"].sort(key=lambda j: (j["at"] is None, j["at"] or datetime.max))
         return a
 
@@ -602,7 +608,7 @@ class Investigator:
                 a["alerts"].insert(0, dict(
                     code="paid_twice", tone="bad", title=f"This bill has been paid twice",
                     detail=f"{d['txn_id']} for the same {txn['invoice_id']} ({money(d['amount'])}) was also sent on "
-                           f"{when(d['created_at'])} by {d['created_by']} - {d['location'].lower()}. "
+                           f"{when(d['created_at'])} by {d['created_by']} - {d['location'][0].lower() + d['location'][1:]}. "
                            + ("Both payments reached the supplier." if both_landed else
                               "Both payments have left your account.")))
         steps.append(dict(title=f"Checked for other payments for {txn['invoice_id']}",

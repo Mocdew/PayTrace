@@ -13,6 +13,8 @@ const PT = (() => {
     link: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.8 2.8 0 014 4L11 8.5M9 11.5l-1.2 1.2a2.8 2.8 0 01-4-4L5 7.5"/></svg>',
     book: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3 2.5h7.5a2 2 0 012 2v9H5a2 2 0 01-2-2z"/><path d="M3 11.5a2 2 0 012-2h7.5"/></svg>',
     send: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M14 2L7 9M14 2l-4.5 12L7 9 2 6.5z"/></svg>',
+    user: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="5.5" r="2.7"/><path d="M2.8 14c.6-2.7 2.7-4.3 5.2-4.3s4.6 1.6 5.2 4.3"/></svg>',
+    bank: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M2 6.2L8 2.5l6 3.7z"/><path d="M3.5 6.5v5.5M6.5 6.5v5.5M9.5 6.5v5.5M12.5 6.5v5.5M2 13.5h12"/></svg>',
     copy: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="5" width="8.5" height="8.5" rx="1.5"/><path d="M11 5V3.8A1.3 1.3 0 009.7 2.5H3.8a1.3 1.3 0 00-1.3 1.3v5.9A1.3 1.3 0 003.8 11H5"/></svg>',
   };
 
@@ -41,12 +43,15 @@ const PT = (() => {
   };
   const words = (s) => String(s || '').replace(/_/g, ' ');
   const cap = (s) => { s = words(s); return s.charAt(0).toUpperCase() + s.slice(1); };
+  // The agent speaks in good / warn / bad / info; the design system calls them ok / warn / danger / info.
+  const tone = (t) => ({ good: 'ok', bad: 'danger', warn: 'warn', info: 'info' }[t] || 'info');
   const railDot = (rail) => `<span class="rail-dot ${RAIL[rail].cls}" aria-hidden="true">${RAIL[rail].short}</span>`;
 
   const NAV = [
     ['/', 'Home'],
     ['/investigate', 'Investigate'],
     ['/cases', 'Demo cases'],
+    ['/history', 'Case history'],
   ];
 
   function header(nowText) {
@@ -73,7 +78,7 @@ const PT = (() => {
   function footer() {
     return `<footer class="site"><div class="wrap">
       <span>PayTrace · a demo on a simulated shop. No real money, people or banks.</span>
-      <span class="mono">Stage 1 data · UI preview</span>
+      <span class="mono">Stage 2 · offline agent, no AI service</span>
     </div></footer>`;
   }
 
@@ -111,7 +116,7 @@ const PT = (() => {
     }).catch(() => {});
   }
 
-  return { ICONS, RAIL, esc, money, date, time, dateTime, longNow, ago, words, cap, railDot, api, mount, reveal };
+  return { ICONS, RAIL, tone, esc, money, date, time, dateTime, longNow, ago, words, cap, railDot, api, mount, reveal };
 })();
 
 document.addEventListener('DOMContentLoaded', PT.mount);

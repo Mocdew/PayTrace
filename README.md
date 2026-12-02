@@ -103,32 +103,27 @@ python3 -m venv .venv
 
 Use `--seed N` for a different random world.
 
-## The web app (UI preview)
+## The web app
 
-```bash
-.venv/bin/python scripts/serve.py                # then open http://127.0.0.1:8000
-```
-
-Three screens, styled after the [Bearer](https://bearer-near.vercel.app/) site (dark by default, light mode toggle,
+Four screens, styled after the [Bearer](https://bearer-near.vercel.app/) site (dark by default, light mode toggle,
 gold accent, Geist fonts):
 
 - **Home**: what PayTrace does, with real examples from the demo data.
-- **Investigate**: paste a transaction ID (or just the number). It shows your books and what Harbor Bank, Gatewise
-  and MoWallet each have on the payment, how each record was matched, and one combined timeline. The verdict box
-  is a placeholder until the agent arrives in Stage 2.
+- **Investigate**: type a transaction ID (or just the number), a bank/gateway/wallet reference, an invoice, an
+  amount or a name. One match opens the agent's full report; several show a list to pick from. The report has:
+  - the **verdict**, plus any alerts (paid twice, wrong account, books that disagree)
+  - a **money map** showing where the money is right now
+  - **what to do**, with a **drafted letter** you can copy (nothing is ever sent)
+  - **why**: the cause, and how long this payment has taken against how long it normally takes
+  - other payments for the same invoice
+  - the **evidence**: every provider record, how sure the matching model is, and why it matched
+  - **how the agent worked it out**, step by step, and the whole journey on one timeline
 - **Demo cases**: the 15 showcase cases as cards; click one to investigate it.
+- **Case history**: every investigation is saved; reopen any of them exactly as it stood.
 
-How records are matched (no agent yet, just lookup):
-
-| Tag | Meaning |
-|---|---|
-| Reference | The transaction ID appears in the bank narration, the gateway order number or the wallet message. |
-| Likely | No reference, but the amount, name or phone, and date fit. Treat with care. |
-| Linked | Joined to a match: a gateway payout and its bank credit, or a return/recall of a transfer. |
-
-The app opens the databases read-only. Traces only use `data/paytrace.db`; the Demo cases page reads each case's
-title and story (never its outcome) from the answer-key file. Fonts load from Google Fonts and fall back to system
-fonts offline.
+The app opens the payment databases read-only and saves investigations to `data/cases.db`. The agent only uses
+`data/paytrace.db`; the Demo cases page reads each case's title and story (never its outcome) from the answer-key
+file. Fonts load from Google Fonts and fall back to system fonts offline.
 
 ## Project layout
 
@@ -144,7 +139,7 @@ paytrace/
   cases.py           case history
   web/
     server.py        FastAPI app: JSON API + pages
-    trace.py         finds a payment's records in every system
+    trace.py         shop details and the demo-case list
     static/          HTML, CSS and JS for the screens
   sim/
     world.py         the payment-world simulator

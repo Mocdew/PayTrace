@@ -18,30 +18,30 @@
     <div class="wrap split">
       <div>
         <p class="eyebrow">Investigate</p>
-        <h1 class="h1" style="margin-top:14px">Trace any payment across every system.</h1>
-        <p class="lede">Paste a transaction ID from your books. You'll see what Harbor Bank, Gatewise and MoWallet each have on it, how each record was matched, and every step on one timeline.</p>
+        <h1 class="h1" style="margin-top:14px">Where's my money? <span class="muted-head">Ask the agent.</span></h1>
+        <p class="lede">Paste a transaction ID, a bank or gateway reference, an invoice, an amount or a name. The agent checks Harbor Bank, Gatewise and MoWallet, works out where the money is, and tells you what to do.</p>
         <form id="f" class="search-form" autocomplete="off" style="margin-top:36px">
-          <label class="field-label" for="q">Transaction ID</label>
+          <label class="field-label" for="q">What are you looking for?</label>
           <div class="search" style="margin-top:0">
-            <input class="input" id="q" name="id" placeholder="Transaction ID, e.g. TXN111696" spellcheck="false" autocapitalize="characters">
-            <button class="btn btn-light" type="submit">Trace <span data-i="arrow"></span></button>
+            <input class="input" id="q" name="q" placeholder="e.g. TXN111696, HB4950990174, BILL-5382, 1299" spellcheck="false">
+            <button class="btn btn-light" type="submit">Investigate <span data-i="arrow"></span></button>
           </div>
         </form>
-        <p class="small" style="margin-top:10px">The number alone works too. Everything is read-only; nothing is sent to any provider.</p>
+        <p class="small" style="margin-top:10px">The number alone works too. Read-only: nothing is sent to any provider. Every investigation is saved in <a class="link-accent" href="/history" style="font-size:13px">Case history</a>.</p>
         <div id="err" class="err" role="alert" hidden></div>
         <p class="eyebrow dim" style="margin-top:30px">Try a demo case</p>
         <div class="quick" id="quick"></div>
       </div>
 
-      <aside class="card" aria-label="What a trace shows">
-        <b class="h3">What a trace shows</b>
+      <aside class="card" aria-label="What the agent does">
+        <b class="h3">What the agent does</b>
         <ol class="numlist" style="margin-top:12px">
-          <li><div><b>Your books</b><span>Who, how much, which invoice, and what your records say happened.</span></div></li>
-          <li><div><b>Harbor Bank</b><span>Transfers, returns, recalls and Gatewise payouts landing in your account.</span></div></li>
-          <li><div><b>Gatewise</b><span>The card charge and the batch payout it went into.</span></div></li>
-          <li><div><b>MoWallet</b><span>Mobile money, even when the message got cut short.</span></div></li>
-          <li><div><b>How it matched</b><span><span class="tag gold">Reference</span> exact ID, <span class="tag info">Likely</span> amount + name + date, <span class="tag">Linked</span> joined to a match.</span></div></li>
-          <li><div><b>Verdict</b><span>Where the money is and what to do. Arrives with the agent in Stage 2.</span></div></li>
+          <li><div><b>Reads your books</b><span>Who, how much, which invoice, and what your records say.</span></div></li>
+          <li><div><b>Finds it at every provider</b><span>A self-taught matching model links it, even when the reference is mangled or missing.</span></div></li>
+          <li><div><b>Follows the money</b><span>Gateway payouts, returns and recalls, to where it is right now.</span></div></li>
+          <li><div><b>Asks "is it really late?"</b><span>Compared with how long the same kind of payment usually takes.</span></div></li>
+          <li><div><b>Explains why</b><span>The cause in plain English, plus double payments, wrong accounts and books that disagree.</span></div></li>
+          <li><div><b>Tells you what to do</b><span>Next steps and a drafted letter to the bank, gateway or customer.</span></div></li>
         </ol>
       </aside>
     </div>
@@ -50,134 +50,164 @@
   <section id="result" class="wrap" aria-live="polite"></section>
 </main>
 
+<dialog id="letter" class="letter" aria-labelledby="letter-title">
+  <div class="letter-head">
+    <p class="eyebrow" id="letter-title">Drafted letter</p>
+    <dl id="letter-meta"></dl>
+  </div>
+  <pre id="letter-body"></pre>
+  <div class="letter-foot">
+    <button class="btn btn-ghost sm" type="button" id="letter-close">Close</button>
+    <button class="btn btn-light sm" type="button" id="letter-copy"><span data-i="copy"></span> Copy text</button>
+  </div>
+</dialog>
+
 <script>
-const OK = ['credited_at_beneficiary', 'credited', 'completed', 'paid', 'paid_out', 'captured', 'released', 'payout_created'];
-const BAD = ['rejected', 'rejected_by_beneficiary', 'returned', 'failed', 'declined', 'recalled', 'charged_back', 'reversed', 'disputed'];
-const WAIT = ['pending', 'held', 'payout_held', 'beneficiary_pending', 'awaiting_funds'];
-// Money coming back (a return or recall) is not good news, even when the line says "credited".
-const toneOf = (e) => (['return_in', 'recall_out'].includes(e.kind) ? 'warn' : tone(e.stage));
-const tone = (s) => (OK.includes(s) ? 'ok' : BAD.includes(s) ? 'danger' : WAIT.includes(s) ? 'warn' : 'info');
-const statusTag = (s) => `<span class="tag ${tone(s)}">${PT.esc(PT.words(s))}</span>`;
-const MATCH = { reference: '<span class="tag gold">Reference</span>', likely: '<span class="tag info">Likely</span>', linked: '<span class="tag">Linked</span>' };
-const ic = (n, cls = '') => `<span class="${cls}" data-i="${n}" style="display:inline-grid">${PT.ICONS[n]}</span>`;
+const ic = (n, cls = '') => `<span class="${cls}" style="display:inline-grid">${PT.ICONS[n]}</span>`;
+const toneTag = (agentTone, text) => `<span class="tag ${PT.tone(agentTone)}">${PT.esc(text)}</span>`;
+const STATUS_OK = /credited|completed|paid|captured|released|received|success|delivered/;
+const STATUS_BAD = /reject|return|fail|declin|recall|charge ?back|revers|disput|cancel/;
+const STATUS_WAIT = /pending|held|hold|sent|queued|process|await|transit|created|submitted/;
+const statusTag = (s) => {
+  const w = PT.words(s).toLowerCase();
+  const t = STATUS_BAD.test(w) ? 'danger' : STATUS_OK.test(w) ? 'ok' : STATUS_WAIT.test(w) ? 'warn' : 'info';
+  return `<span class="tag ${t}">${PT.esc(w)}</span>`;
+};
+const sysName = (sys) => (sys === 'books' ? 'Your books' : PT.RAIL[sys].name);
+const sysDot = (sys) => (sys === 'books' ? '<span class="rail-dot" style="background:var(--fg-3)">₮</span>' : PT.railDot(sys));
+const hours = (h) => (h == null ? '—' : h < 1 ? `${Math.max(1, Math.round(h * 60))} min` : h < 48 ? `${h < 10 ? h.toFixed(1) : Math.round(h)} h` : `${(h / 24).toFixed(1)} days`);
+let LETTER = null;
 
 function hydrateIcons(root = document) {
   root.querySelectorAll('[data-i]:empty').forEach((el) => { el.innerHTML = PT.ICONS[el.dataset.i] || ''; el.style.display = 'inline-grid'; });
 }
 
-function amountNote(rec, ledAmt) {
-  const d = Math.round((rec.amount - ledAmt) * 100) / 100;
-  return Math.abs(d) >= 0.01 ? ` <span class="tag warn" title="Differs from your books">${d > 0 ? '+' : ''}${PT.money(d)}</span>` : '';
-}
+/* ---------- pieces of the report ---------- */
 
-function bankRec(r, led) {
-  return `<div class="rec">
-    <div class="ref">${PT.esc(r.bank_ref)} · ${PT.esc(PT.words(r.kind))}</div>
-    <div>${PT.money(r.amount)}${r.kind.startsWith('transfer') ? amountNote(r, led.amount) : ''} · ${PT.esc(r.counterparty_name || '')}${r.counterparty_bank ? ' at ' + PT.esc(r.counterparty_bank) : ''}</div>
-    <div class="small">“${PT.esc(r.narration || '')}” · created ${PT.dateTime(r.created_at)}${r.booked_at ? ' · booked ' + PT.dateTime(r.booked_at) : ' · not booked yet'}</div>
-    <div class="small">${PT.esc(r.match_note || '')}</div>
-    <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">${MATCH[r.match] || ''}${statusTag(r.status)}</div>
-  </div>`;
-}
-function chargeRec(r, led) {
-  return `<div class="rec">
-    <div class="ref">${PT.esc(r.charge_id)} · card charge</div>
-    <div>${PT.money(r.amount)}${amountNote(r, led.amount)} · fee ${PT.money(r.fee)} · net ${PT.money(r.net)}</div>
-    <div class="small">${PT.esc(r.customer_email || '')} · “${PT.esc(r.description || '')}” · ${PT.dateTime(r.created_at)}</div>
-    <div class="small">${PT.esc(r.match_note || '')}</div>
-    <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">${MATCH[r.match] || ''}${statusTag(r.status)}</div>
-  </div>`;
-}
-function payoutRec(p) {
-  return `<div class="rec">
-    <div class="ref">${PT.esc(p.payout_id)} · batch payout</div>
-    <div>${PT.money(p.amount)} for ${p.charge_count} charges · arrives ${PT.date(p.arrival_date)}</div>
-    <div class="small">${PT.esc(p.match_note || '')}</div>
-    <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">${MATCH[p.match] || ''}${statusTag(p.status)}</div>
-  </div>`;
-}
-function walletRec(r, led) {
-  return `<div class="rec">
-    <div class="ref">${PT.esc(r.wallet_ref)} · ${r.direction === 'in' ? 'received' : 'sent'}</div>
-    <div>${PT.money(r.amount)}${amountNote(r, led.amount)} · ${PT.esc(r.counterparty_name || '')} · ${PT.esc(r.msisdn || '')}</div>
-    <div class="small">Message “${PT.esc(r.message || '')}” · ${PT.dateTime(r.created_at)}</div>
-    <div class="small">${PT.esc(r.match_note || '')}</div>
-    <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">${MATCH[r.match] || ''}${statusTag(r.status)}</div>
+function moneyMap(loc, out) {
+  const icons = out ? ['bank', 'arrow', 'user'] : ['user', 'arrow', 'bank'];
+  const flag = loc.back ? 'Coming back' : loc.code === 'not_arrived' ? 'Not seen yet' : loc.code === 'not_found' ? 'Not found' : 'Money is here';
+  return `<div class="mmap t-${PT.tone(loc.tone)}" role="img" aria-label="${PT.esc(flag + ': ' + loc.nodes[loc.position])}">
+    ${loc.nodes.map((n, i) => `<div class="mnode${i === loc.position ? ' here' : ''}">
+      <span class="tag">${flag}</span>
+      <span class="mdot">${PT.ICONS[i === 1 && loc.back ? 'arrow' : icons[i]]}</span>
+      <span>${PT.esc(n)}</span></div>`).join('')}
   </div>`;
 }
 
-function evRow(sysKey, label, inner, tags) {
-  const dot = sysKey === 'books' ? '<span class="rail-dot" style="background:var(--fg-3)">₮</span>' : PT.railDot(sysKey);
-  return `<div class="ev-row"><div class="ev-sys">${dot}${label}</div><div class="ev-detail">${inner}</div><div class="ev-tags">${tags}</div></div>`;
+function timingBlock(t) {
+  if (!t) return '';
+  const [label, tn] = { on_track: ['On track', 'info'], late: ['Late', 'danger'], done: ['Normal speed', 'ok'], late_done: ['Was slow', 'warn'] }[t.status] || [t.status, 'info'];
+  const scale = Math.max(t.elapsed_h, t.p90_h || 0) * 1.18 || 1;
+  const pct = (h) => `${Math.min(100, (h / scale) * 100).toFixed(1)}%`;
+  const running = t.status === 'on_track' || t.status === 'late';
+  return `<div>
+    <h4>Timing</h4>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="tag ${tn}">${label}</span>
+      <span class="small">${running ? 'Waiting' : 'Took'} ${hours(t.elapsed_h)}</span></div>
+    ${t.p50_h != null ? `<div class="tbar t-${tn}">
+      <span class="fill" style="width:${pct(t.elapsed_h)}"></span>
+      <span class="mark" style="left:${pct(t.p50_h)}"><i>usual ${hours(t.p50_h)}</i></span>
+      <span class="mark p90" style="left:${pct(t.p90_h)}"><i>90% by ${hours(t.p90_h)}</i></span>
+    </div>` : ''}
+    <p>${PT.esc(t.text || '')}</p>
+    ${running && t.expected_by && !/expect it by/i.test(t.text || '') ? `<p class="small">Normally done by ${PT.dateTime(t.expected_by)}.</p>` : ''}
+  </div>`;
 }
 
-function render(d) {
-  const t = d.txn, cp = d.counterparty, sys = d.systems;
-  const dirWord = t.direction === 'out' ? 'Money out' : 'Money in';
-  const toFrom = t.direction === 'out' ? 'to' : 'from';
-  const events = d.timeline.filter((e) => e.system !== 'books');
-  const last = events[events.length - 1];
-  const found = ['bank', 'gateway', 'wallet'].filter((k) => sys[k].records.length);
+function causeBlock(c) {
+  if (!c) return '';
+  return `<div>
+    <h4>Cause</h4>
+    <b style="font-weight:600;font-size:16px">${PT.esc(c.title)}</b>
+    <p>${PT.esc(c.explain)}</p>
+    ${c.fix ? `<p><b style="font-weight:500;color:var(--fg)">Fix:</b> ${PT.esc(c.fix)}</p>` : ''}
+    <p class="small mono" style="margin-top:10px">${PT.esc(c.code)}</p>
+  </div>`;
+}
 
-  // Plain facts only. Judging what they mean is the agent's job (Stage 2).
-  const facts = [];
-  facts.push(found.length
-    ? [`i-ok`, 'check', `Found in ${found.map((k) => PT.RAIL[k].name).join(' and ')}.`]
-    : ['i-danger', 'x', 'No provider has any record of this payment.']);
-  if (found.some((k) => sys[k].records.some((r) => r.match === 'likely')))
-    facts.push(['i-warn', 'alert', 'Some records are likely matches, not exact references. Check the amount and name.']);
-  if (last) {
-    const lt = toneOf(last);
-    facts.push([`i-${lt === 'ok' ? 'ok' : lt === 'danger' ? 'danger' : 'warn'}`, 'clock',
-      `Last report: ${PT.RAIL[last.system].name} said “${PT.words(last.stage)}” on ${PT.words(last.kind)} ${last.ref}, ${PT.ago(last.at, d.now)} ago.`]);
+function confidenceTag(c) {
+  if (c == null) return '<span class="tag">Linked</span>';
+  const p = Math.round(c * 100);
+  if (c >= 0.95) return `<span class="tag gold" title="How sure the matching model is">${p}% match</span>`;
+  if (c >= 0.8) return `<span class="tag info" title="How sure the matching model is">${p}% match</span>`;
+  return `<span class="tag warn" title="Please confirm this match">${p}% · confirm</span>`;
+}
+
+function evidence(r) {
+  const p = r.payment, cp = p.counterparty;
+  const rows = [`<div class="ev-row"><div class="ev-sys">${sysDot('books')}Your books</div>
+    <div class="ev-detail"><div class="ref">${PT.esc(p.txn_id)}${p.invoice ? ' · ' + PT.esc(p.invoice.id) : ''}</div>
+      <div>${PT.money(p.amount)} ${p.direction === 'out' ? 'to' : 'from'} ${PT.esc(cp.name)}${p.dest_bank ? ' at ' + PT.esc(p.dest_bank) + ' · ' + PT.esc(p.dest_account) : ''}</div>
+      <div class="small">Recorded ${PT.dateTime(p.created_at)} by ${PT.esc(p.created_by)}${p.note ? ' · “' + PT.esc(p.note) + '”' : ''}</div></div>
+    <div class="ev-tags">${statusTag(p.books_status)}</div></div>`];
+  for (const x of r.records) {
+    const diff = Math.round((x.amount - p.amount) * 100) / 100;
+    rows.push(`<div class="ev-row"><div class="ev-sys">${sysDot(x.system)}${PT.esc(x.provider)}</div>
+      <div class="ev-detail"><div class="ref">${PT.esc(x.ref)} · ${PT.esc(x.label)}</div>
+        <div>${PT.money(x.amount)}${Math.abs(diff) >= 0.01 && x.confidence != null ? ` <span class="tag warn" title="Differs from your books">${diff > 0 ? '+' : ''}${PT.money(diff)}</span>` : ''} · ${PT.dateTime(x.at)}</div>
+        ${x.reasons.length ? `<ul class="reasons">${x.reasons.map((s) => `<li>${PT.esc(s)}</li>`).join('')}</ul>` : ''}</div>
+      <div class="ev-tags">${confidenceTag(x.confidence)}${statusTag(x.status)}</div></div>`);
   }
-  facts.push(['i-dim', 'book', `Your books say “${PT.words(t.internal_status)}”.`]);
+  if (!r.records.length) {
+    rows.push(`<div class="ev-row"><div class="ev-sys">${sysDot(p.rail)}${PT.RAIL[p.rail].name}</div>
+      <div class="ev-detail"><span class="small">No matching record.</span></div><div class="ev-tags"><span class="tag danger">None</span></div></div>`);
+  }
+  return rows.join('');
+}
 
-  const evidence = [
-    evRow('books', 'Your books', `<div class="rec">
-        <div class="ref">${PT.esc(t.txn_id)}${t.invoice_id ? ' · ' + PT.esc(t.invoice_id) : ''}</div>
-        <div>${PT.money(t.amount)} ${toFrom} ${PT.esc(cp.name)}${t.dest_bank ? ' at ' + PT.esc(t.dest_bank) + ' · ' + PT.esc(t.dest_account) : ''}</div>
-        <div class="small">Recorded ${PT.dateTime(t.created_at)} by ${PT.esc(t.created_by)}${t.note ? ' · “' + PT.esc(t.note) + '”' : ''}</div>
-        <div style="display:flex;gap:6px;margin-top:8px">${statusTag(t.internal_status)}</div></div>`, ''),
-    evRow('bank', 'Harbor Bank', sys.bank.records.length ? sys.bank.records.map((r) => bankRec(r, t)).join('') : '<span class="small">No matching record.</span>',
-      sys.bank.records.length ? '' : '<span class="tag">None</span>'),
-    evRow('gateway', 'Gatewise', (sys.gateway.records.length ? sys.gateway.records.map((r) => chargeRec(r, t)).join('') + sys.gateway.payouts.map(payoutRec).join('') : '<span class="small">No matching record.</span>'),
-      sys.gateway.records.length ? '' : '<span class="tag">None</span>'),
-    evRow('wallet', 'MoWallet', sys.wallet.records.length ? sys.wallet.records.map((r) => walletRec(r, t)).join('') : '<span class="small">No matching record.</span>',
-      sys.wallet.records.length ? '' : '<span class="tag">None</span>'),
-  ].join('');
+function timeline(r) {
+  const cls = { done: 'done', good: 'ok', warn: 'warn', bad: 'danger', waiting: 'wait', late: 'warn wait' };
+  const item = (j) => `<li><span class="dot ${cls[j.state] || ''}"></span>
+    <time>${j.at ? PT.dateTime(j.at) + ' · ' : ''}${sysName(j.system)}${j.state === 'late' ? ' · <span style="color:var(--danger)">late</span>' : j.state === 'waiting' ? ' · waiting' : ''}</time>
+    <b>${PT.esc(j.title)}</b>${j.detail ? `<span>${PT.esc(j.detail)}</span>` : ''}</li>`;
+  const done = r.journey.filter((j) => j.at), ahead = r.journey.filter((j) => !j.at);
+  return done.map(item).join('')
+    + `<li><span class="dot now"></span><time>${PT.dateTime(r.now)}</time><b>Now</b>${done.length ? `<span>${PT.ago(done[done.length - 1].at, r.now)} since the last update</span>` : ''}</li>`
+    + ahead.map(item).join('');
+}
 
-  const tl = d.timeline.map((e) => {
-    const sysName = PT.RAIL[e.system].name;
-    const cls = e.system === 'books' ? 'ok' : toneOf(e);
-    return `<li><span class="dot ${cls}"></span><time>${PT.dateTime(e.at)} · ${sysName}${e.match === 'linked' ? ' · ' + PT.esc(PT.words(e.kind)) : ''}</time>
-      <b>${PT.esc(PT.cap(e.stage))}${e.code ? ' · <span class="mono">' + PT.esc(e.code) + '</span>' : ''}</b>
-      ${e.message ? `<span>${PT.esc(e.message)}</span>` : ''}
-      ${e.match === 'likely' ? '<span class="tag info" style="margin-left:6px">Likely</span>' : ''}</li>`;
-  }).join('') + `<li><span class="dot now"></span><time>${PT.dateTime(d.now)}</time><b>Now</b>${last ? `<span>${PT.ago(last.at, d.now)} since the last report</span>` : ''}</li>`;
+function paymentRow(x) {
+  return `<button type="button" class="rrow" data-go="${PT.esc(x.txn_id)}">
+    <span class="mono small" style="color:var(--fg)">${PT.esc(x.txn_id)}</span>
+    <span class="who">${PT.esc(x.counterparty || PT.money(x.amount))}</span>
+    <span class="amt">${PT.money(x.amount)}</span>
+    <span class="sub">${PT.date(x.created_at)}${x.direction ? ' · ' + (x.direction === 'out' ? 'Money out' : 'Money in') : ''}${x.rail ? ' · ' + PT.RAIL[x.rail].label : ''}${x.invoice_id ? ' · ' + PT.esc(x.invoice_id) : ''}${x.created_by ? ' · by ' + PT.esc(x.created_by) : ''} ${toneTag(x.tone, x.location)}</span>
+  </button>`;
+}
 
-  const question = t.direction === 'out'
-    ? `Has ${PT.esc(cp.name)} received the ${PT.money(t.amount)}?`
-    : `Where is the ${PT.money(t.amount)} from ${PT.esc(cp.name)}?`;
+/* ---------- whole report ---------- */
+
+function render(r, saved) {
+  const p = r.payment, cp = p.counterparty, out = p.direction === 'out', v = r.verdict;
+  LETTER = r.letter;
+  const question = out ? `Has ${PT.esc(cp.name)} received the ${PT.money(p.amount)}?` : `Where is the ${PT.money(p.amount)} from ${PT.esc(cp.name)}?`;
+  const vIcon = { good: 'check', bad: 'alert', warn: 'alert', info: 'clock' }[v.tone] || 'dot';
+  const alerts = r.alerts.filter((a) => a.title !== v.headline);
+  const aIcon = { good: ['check', 'i-ok'], warn: ['alert', 'i-warn'], bad: ['x', 'i-danger'], info: ['dot', 'i-dim'] };
+  const why = causeBlock(r.cause) + timingBlock(r.timing);
 
   document.getElementById('result').innerHTML = `
-    <div class="card reveal in">
+    ${saved ? `<div class="card card-tight" style="margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap">
+      <span class="small"><span class="tag gold" style="margin-right:8px">Case #${saved.id}</span>Saved investigation, as it stood on ${PT.dateTime(r.now)}.</span>
+      <button class="btn btn-dark sm" type="button" data-go="${PT.esc(r.txn_id)}">Check again now</button></div>` : ''}
+    <div class="card">
       <div class="res-head">
         <div>
-          <p class="eyebrow">${PT.esc(t.txn_id)} · ${dirWord} · ${PT.RAIL[t.rail].label}</p>
+          <p class="eyebrow">${PT.esc(p.txn_id)} · ${out ? 'Money out' : 'Money in'} · ${PT.RAIL[p.rail].label}</p>
           <h2 class="h2" style="margin-top:12px">${PT.esc(cp.name)}</h2>
-          <p class="small" style="margin-top:6px">${cp.kind === 'supplier' ? 'Supplier' : 'Customer'} · ${PT.esc(cp.email || '')} · ${PT.esc(cp.phone || '')}</p>
+          <p class="small" style="margin-top:6px">${cp.kind === 'supplier' ? 'Supplier' : 'Customer'} · ${PT.esc(cp.email || '')} · ${PT.esc(cp.phone || '')}${cp.bank ? ` · account on file ${PT.esc(cp.bank)} ···${PT.esc(String(cp.account).slice(-4))}` : ''}</p>
         </div>
         <div style="text-align:right">
-          <div class="small" style="margin-bottom:6px">${t.direction === 'out' ? 'You sent' : 'You expect'}</div>
-          <div class="res-amt">${PT.money(t.amount)}</div>
+          <div class="small" style="margin-bottom:6px">${out ? 'You sent' : 'You expect'}</div>
+          <div class="res-amt">${PT.money(p.amount)}</div>
         </div>
       </div>
       <dl class="kv">
-        <div><dt>Books say</dt><dd>${statusTag(t.internal_status)}</dd></div>
-        <div><dt>Recorded</dt><dd>${PT.dateTime(t.created_at)}</dd></div>
-        <div><dt>Invoice</dt><dd class="mono">${PT.esc(t.invoice_id || '—')}</dd></div>
-        <div><dt>Checked</dt><dd>${PT.dateTime(d.now)} <span class="tag ok" style="margin-left:4px">Live</span></dd></div>
+        <div><dt>Books say</dt><dd>${statusTag(p.books_status)}</dd></div>
+        <div><dt>Recorded</dt><dd>${PT.dateTime(p.created_at)} · ${PT.esc(p.created_by)}</dd></div>
+        <div><dt>Invoice</dt><dd>${p.invoice ? `<span class="mono">${PT.esc(p.invoice.id)}</span> · ${PT.esc(p.invoice.status)}` : '—'}</dd></div>
+        <div><dt>Checked</dt><dd>${PT.dateTime(r.now)}${saved ? '' : r.case_id ? ` · <a class="link-accent" style="font-size:14px" href="/history">case #${r.case_id}</a>` : ''}</dd></div>
       </dl>
     </div>
 
@@ -186,41 +216,115 @@ function render(d) {
         <div class="card">
           <p class="eyebrow dim">The question</p>
           <p class="question">${question}</p>
-          <ul class="checks" style="margin-top:16px">
-            ${facts.map(([c, i, txt]) => `<li>${ic(i, c)}<span>${PT.esc(txt)}</span></li>`).join('')}
-          </ul>
-          <div class="verdict-wait"><span class="tag info" style="margin-right:8px">Stage 2</span>The agent's verdict goes here: where the money is, whether it's really late, why, and what to do.</div>
+          <div class="verdict t-${PT.tone(v.tone)}">${ic(vIcon)}<div><b>${PT.esc(v.headline)}</b><p>${PT.esc(v.detail)}</p></div></div>
+          ${alerts.length ? `<ul class="checks" style="margin-top:16px">${alerts.map((a) => {
+            const [n, c] = aIcon[a.tone] || aIcon.info;
+            return `<li>${ic(n, c)}<span><b style="font-weight:500;color:var(--fg)">${PT.esc(a.title)}.</b> ${PT.esc(a.detail)}</span></li>`;
+          }).join('')}</ul>` : ''}
         </div>
+
         <div class="card">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
-            <b class="h3">Evidence, system by system</b>
-            <span class="small">${found.length} of 3 providers have it</span>
-          </div>
-          <div class="ev-list" style="margin-top:6px">${evidence}</div>
+          <div class="card-head"><b class="h3">Where the money is right now</b>${toneTag(r.location.tone, r.location.back ? 'Coming back' : PT.words(r.location.code))}</div>
+          ${moneyMap(r.location, out)}
+          <div class="loc-head"><b>${PT.esc(r.location.headline)}</b><p>${PT.esc(r.location.detail)}</p>
+            ${r.follow.map((f) => `<p class="note">${PT.ICONS.link}<span>${PT.esc(f)}</span></p>`).join('')}</div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><b class="h3">What to do</b>${r.actions.length ? `<span class="small">${r.actions.length} step${r.actions.length > 1 ? 's' : ''}</span>` : ''}</div>
+          ${r.actions.length ? `<ol class="numlist" style="margin-top:10px">${r.actions.map((a) => `<li><div>
+            <b>${PT.esc(a.title)}${a.urgent ? ' <span class="tag danger" style="margin-left:6px;vertical-align:2px">Do first</span>' : ''}</b>
+            ${a.detail ? `<span>${PT.esc(a.detail)}</span>` : ''}</div></li>`).join('')}</ol>`
+            : '<p class="body-2" style="margin:12px 0 0">Nothing. This payment is fine.</p>'}
+          ${r.letter ? `<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:18px;padding-top:18px;border-top:1px solid var(--line)">
+            <button class="btn btn-gold sm" type="button" id="open-letter">${PT.ICONS.send} Read the drafted letter</button>
+            <span class="small">To ${PT.esc(r.letter.to)}. Nothing is sent: copy it into your email.</span></div>` : ''}
+        </div>
+
+        ${why ? `<div class="card"><b class="h3">Why</b><div class="why" style="margin-top:16px">${why}</div></div>` : ''}
+
+        ${r.related.length ? `<div class="card">
+          <div class="card-head"><b class="h3">Other payments for ${PT.esc(p.invoice ? p.invoice.id : 'this invoice')}</b><span class="small">${r.related.length} found</span></div>
+          <div class="rlist">${r.related.map((x) => paymentRow({ ...x, counterparty: cp.name, direction: p.direction })).join('')}</div>
+        </div>` : ''}
+
+        <div class="card">
+          <div class="card-head"><b class="h3">Evidence, system by system</b><span class="small">${r.records.length} provider record${r.records.length === 1 ? '' : 's'}</span></div>
+          <div class="ev-list" style="margin-top:6px">${evidence(r)}</div>
+        </div>
+
+        <div class="card">
+          <b class="h3">How the agent worked it out</b>
+          <p class="small" style="margin-top:4px">Every check, in order. No AI service is called: it all runs here.</p>
+          <ol class="steps">${r.steps.map((s, i) => `<li><span class="si mono small">${i + 1}</span>
+            <div><b>${PT.esc(s.title)}</b><span>${PT.esc(s.detail)}</span></div><time></time></li>`).join('')}</ol>
         </div>
       </div>
+
       <aside class="card">
-        <b class="h3">Timeline</b>
-        <p class="small" style="margin:4px 0 14px">${d.timeline.length} events, oldest first</p>
-        <ol class="tl">${tl}</ol>
+        <b class="h3">Journey</b>
+        <p class="small" style="margin:4px 0 14px">Every step across your books and the providers</p>
+        <ol class="tl">${timeline(r)}</ol>
       </aside>
     </div>`;
+  const ob = document.getElementById('open-letter');
+  if (ob) ob.addEventListener('click', openLetter);
+}
+
+function renderResults(res) {
+  document.getElementById('result').innerHTML = `<div class="card">
+    <div class="card-head"><b class="h3">${res.results.length} payment${res.results.length === 1 ? '' : 's'} match “${PT.esc(res.query)}”</b><span class="small">Pick one to investigate</span></div>
+    <div class="rlist">${res.results.map(paymentRow).join('')}</div></div>`;
+}
+
+/* ---------- letter popup ---------- */
+
+function openLetter() {
+  if (!LETTER) return;
+  document.getElementById('letter-meta').innerHTML = `<dt>To</dt><dd>${PT.esc(LETTER.to)}</dd><dt>Subject</dt><dd><b style="font-weight:600">${PT.esc(LETTER.subject)}</b></dd>`;
+  document.getElementById('letter-body').textContent = LETTER.body;
+  document.getElementById('letter').showModal();
+}
+
+async function copyLetter(e) {
+  const btn = e.currentTarget;
+  const text = `To: ${LETTER.to}\nSubject: ${LETTER.subject}\n\n${LETTER.body}`;
+  try { await navigator.clipboard.writeText(text); btn.lastChild.textContent = ' Copied'; }
+  catch (err) { btn.lastChild.textContent = ' Select and copy'; }
+  setTimeout(() => { btn.lastChild.textContent = ' Copy text'; }, 1600);
+}
+
+/* ---------- running it ---------- */
+
+function show(fn, title) {
+  const out = document.getElementById('result');
+  fn();
+  if (title) document.title = title + ' · Investigate · PayTrace';
+  out.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 async function run(raw) {
   const err = document.getElementById('err');
   const out = document.getElementById('result');
-  const id = (raw || '').trim();
+  const q = (raw || '').trim();
   err.hidden = true;
-  if (!id) { err.textContent = 'Enter a transaction ID, like TXN111696.'; err.hidden = false; return; }
+  if (!q) { err.textContent = 'Enter a transaction ID, reference, invoice, amount or name.'; err.hidden = false; return; }
+  document.getElementById('q').value = q;
   out.innerHTML = '<div class="skeleton"></div>';
   try {
-    const d = await PT.api('/api/trace/' + encodeURIComponent(id));
-    document.getElementById('q').value = d.txn.txn_id;
-    history.replaceState(null, '', '/investigate?id=' + encodeURIComponent(d.txn.txn_id));
-    document.title = d.txn.txn_id + ' · Investigate · PayTrace';
-    render(d);
-    out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const d = await PT.api('/api/investigate?q=' + encodeURIComponent(q));
+    if (d.type === 'report') {
+      history.replaceState(null, '', '/investigate?id=' + encodeURIComponent(d.report.txn_id));
+      document.getElementById('q').value = d.report.txn_id;
+      show(() => render({ ...d.report, case_id: d.case_id }), d.report.txn_id);
+    } else if (d.type === 'results') {
+      history.replaceState(null, '', '/investigate?q=' + encodeURIComponent(q));
+      show(() => renderResults(d), q);
+    } else {
+      out.innerHTML = '';
+      err.textContent = d.message || 'Nothing found.';
+      err.hidden = false;
+    }
   } catch (e) {
     out.innerHTML = '';
     err.textContent = e.message;
@@ -228,17 +332,40 @@ async function run(raw) {
   }
 }
 
+async function openCase(id) {
+  const out = document.getElementById('result');
+  out.innerHTML = '<div class="skeleton"></div>';
+  try {
+    const c = await PT.api('/api/history/' + encodeURIComponent(id));
+    document.getElementById('q').value = c.txn_id;
+    show(() => render(c.report, { id: c.id }), `Case #${c.id}`);
+  } catch (e) {
+    out.innerHTML = '';
+    const err = document.getElementById('err');
+    err.textContent = e.message; err.hidden = false;
+  }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   hydrateIcons();
   document.getElementById('f').addEventListener('submit', (e) => { e.preventDefault(); run(document.getElementById('q').value); });
+  document.getElementById('result').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-go]');
+    if (b) run(b.dataset.go);
+  });
+  const dlg = document.getElementById('letter');
+  document.getElementById('letter-close').addEventListener('click', () => dlg.close());
+  document.getElementById('letter-copy').addEventListener('click', copyLetter);
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
   PT.api('/api/cases').then((cases) => {
-    document.getElementById('quick').innerHTML = cases.slice(0, 15)
+    document.getElementById('quick').innerHTML = cases
       .filter((c, i, a) => a.findIndex((x) => x.title === c.title) === i)
       .map((c) => `<button type="button" data-id="${PT.esc(c.txn_id)}" title="${PT.esc(c.title)}">${PT.esc(c.txn_id)}</button>`).join('');
     document.querySelectorAll('#quick button').forEach((b) => b.addEventListener('click', () => run(b.dataset.id)));
   }).catch(() => {});
-  const id = new URLSearchParams(location.search).get('id');
-  if (id) { document.getElementById('q').value = id; run(id); }
+  const params = new URLSearchParams(location.search);
+  if (params.get('case')) openCase(params.get('case'));
+  else if (params.get('id') || params.get('q')) run(params.get('id') || params.get('q'));
 });
 </script>
 </body>

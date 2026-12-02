@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Case history · PayTrace</title>
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/styles.css">
+<script>try{var t=localStorage.getItem('pt-theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<main id="main">
+  <section class="page-top" style="padding-bottom:40px">
+    <div class="wrap">
+      <p class="eyebrow">Case history</p>
+      <h1 class="h1" style="margin-top:14px;max-width:14em">Every investigation, saved. <span class="muted-head">Reopen any of them.</span></h1>
+      <p class="lede">Each time the agent investigates a payment, its full report is kept here exactly as it stood, with the verdict, the evidence and the drafted letter.</p>
+      <div class="filters" role="group" aria-label="Filter cases">
+        <button type="button" data-f="all" aria-pressed="true">All</button>
+        <button type="button" data-f="bad" aria-pressed="false">Needs action</button>
+        <button type="button" data-f="out" aria-pressed="false">Money out</button>
+        <button type="button" data-f="in" aria-pressed="false">Money in</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap" style="padding-bottom:96px">
+    <div class="card" id="list"><div class="skeleton" style="min-height:160px"></div></div>
+  </section>
+</main>
+
+<script>
+let ROWS = [];
+let FILTER = 'all';
+
+function draw() {
+  const rows = ROWS.filter((r) => FILTER === 'all' || (FILTER === 'bad' ? ['bad', 'warn'].includes(r.tone) : r.direction === FILTER));
+  const el = document.getElementById('list');
+  if (!ROWS.length) {
+    el.innerHTML = `<b class="h3">No investigations yet</b>
+      <p class="body-2" style="margin:8px 0 18px">Run one and it will show up here.</p>
+      <a class="btn btn-light sm" href="/investigate">Investigate a payment ${PT.ICONS.arrow}</a>`;
+    return;
+  }
+  el.innerHTML = `<div class="card-head"><b class="h3">${rows.length} saved investigation${rows.length === 1 ? '' : 's'}</b>
+      <span class="small">Newest first</span></div>
+    <div class="rlist">${rows.map((r) => `<a class="rrow" href="/investigate?case=${r.id}">
+      <span class="mono small" style="color:var(--fg)">#${r.id} · ${PT.esc(r.txn_id)}</span>
+      <span class="who">${PT.esc(r.headline)}</span>
+      <span class="amt">${PT.money(r.amount)}</span>
+      <span class="sub">${PT.esc(r.counterparty)} · ${r.direction === 'out' ? 'Money out' : 'Money in'} · searched “${PT.esc(r.query)}” · ${PT.dateTime(r.opened_at)}
+        <span class="tag ${PT.tone(r.tone)}">${PT.esc(r.location)}</span></span>
+    </a>`).join('') || '<p class="small" style="margin-top:14px">None match this filter.</p>'}</div>`;
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('.filters button').forEach((b) => b.addEventListener('click', () => {
+    FILTER = b.dataset.f;
+    document.querySelectorAll('.filters button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    draw();
+  }));
+  PT.api('/api/history').then((rows) => { ROWS = rows; draw(); }).catch((e) => {
+    document.getElementById('list').innerHTML = `<p class="err">${PT.esc(e.message)}</p>`;
+  });
+});
+</script>
+</body>
+</html>

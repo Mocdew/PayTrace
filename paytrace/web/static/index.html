@@ -28,7 +28,7 @@
           <a class="btn btn-dark" href="/cases">See demo cases</a>
         </div>
         <a class="btn btn-ghost" href="#real" style="margin-top:14px"><span data-i="shield"></span>What's real here</a>
-        <p class="small" style="margin-top:44px;max-width:34em">Under the hood: your books plus each provider's own records, matched by reference where there is one, and by amount, name and date where there isn't. Every match says which.</p>
+        <p class="small" style="margin-top:44px;max-width:34em">Under the hood: a matching model that taught itself from your own payment history links your books to each provider's records, even when the reference is mangled or missing. Every match shows how sure it is, and why.</p>
       </div>
 
       <div class="hero-stage" aria-label="Example: a card payment traced across systems">
@@ -186,7 +186,7 @@
 
         <article class="jstep split top reveal" id="explain">
           <div>
-            <p class="eyebrow">03 · Explain <span class="tag info" style="margin-left:8px">Stage 2</span></p>
+            <p class="eyebrow">03 · Explain <span class="tag ok" style="margin-left:8px">Live</span></p>
             <h2 class="h2" style="margin-top:14px">A straight answer. <span class="muted-head">Where it is, why, and what to do.</span></h2>
             <p class="lede" style="font-size:17px">The agent reads the trace and answers in plain English, with the evidence for each claim. It runs on your machine, with no AI service needed.</p>
             <ul class="feature-bullets">
@@ -196,14 +196,15 @@
             </ul>
           </div>
           <div class="card">
-            <p class="eyebrow dim">Preview · example wording</p>
-            <p class="question">Where is the $2,380.00 to Metro Traders LLC?</p>
-            <p class="body-2" style="margin:12px 0 0">It left Harbor Bank on 23 Nov and was sent to Crest Bank. Crest Bank hasn't confirmed it in 9 days, and normal transfers confirm within a day or two.</p>
+            <p class="eyebrow dim">The agent's answer · TXN111696</p>
+            <p class="question">Has Metro Traders LLC received the $2,380.00?</p>
+            <p class="body-2" style="margin:12px 0 0"><b style="color:var(--danger);font-weight:600">Late - this is not normal.</b> It has been 8.9 days. Transfers to Crest Bank usually take 4.7 hours; 90% are done within 25 hours.</p>
             <ul class="checks" style="margin-top:16px">
               <li><span class="i-ok" data-i="check"></span>Debited from your account, 23 Nov 11:07</li>
               <li><span class="i-warn" data-i="alert"></span>No credit confirmation since</li>
               <li><span class="i-dim" data-i="send"></span>Next step: ask Harbor Bank to trace HB4950990174</li>
             </ul>
+            <a class="link-accent" href="/investigate?id=TXN111696" style="margin-top:16px">See the full investigation <span data-i="arrow"></span></a>
           </div>
         </article>
 
@@ -286,7 +287,7 @@
       <div class="trust">
         <div class="reveal"><b class="h3">Simulated world</b><p class="body-2">Demo Shop has 6 months of history: 300 customers, 40 suppliers and about 3,900 payments. Banking rules are realistic and problems are planted. "Now" is fixed at Wed 2 Dec 2026, 09:00.</p></div>
         <div class="reveal"><b class="h3">Only what providers report</b><p class="body-2">PayTrace sees what a real business would: its own books and each provider's records up to now, with messy references and missing details.</p></div>
-        <div class="reveal"><b class="h3">The answer key stays locked</b><p class="body-2">What really happened, including the future, is kept in a separate file. Traces never read it. That's how the agent will be scored fairly.</p></div>
+        <div class="reveal"><b class="h3">The answer key stays locked</b><p class="body-2">What really happened, including the future, is kept in a separate file. The agent never reads it. That's how it's scored fairly.</p></div>
       </div>
       <p class="small reveal" style="margin-top:44px">Demo only. No real money, customers, suppliers or banks. Provider names are made up.</p>
     </div>
