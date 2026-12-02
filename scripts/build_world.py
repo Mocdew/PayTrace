@@ -95,7 +95,7 @@ def main() -> None:
         key = f"{r['outcome']} at {r['outcome_at'] or 'never'}; cause: {r['cause'] or '-'}"
         md.append(f"| `{c['txn_id']}` | {c['title']} | {c['story']} | {key} |")
         print(f"\n  ▸ {c['txn_id']}  {c['title']}")
-        print(f"      {led['direction']} ${led['amount']:,.2f} via {led['rail']}, created {led['created_at']} "
+        print(f"      {led['direction']} ₦{led['amount']:,.2f} via {led['rail']}, created {led['created_at']} "
               f"by {led['created_by']}; books say '{led['internal_status']}'" + (f"; note: {led['note']}" if led['note'] else ""))
         shown = 0
         for system, ref in [("bank", r["bank_ref"]), ("bank", r["extra_bank_ref"]), ("gateway", r["charge_id"]),

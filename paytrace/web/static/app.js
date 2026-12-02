@@ -19,14 +19,14 @@ const PT = (() => {
   };
 
   const RAIL = {
-    bank: { name: 'Harbor Bank', short: 'B', cls: 'b', label: 'Bank transfer' },
-    gateway: { name: 'Gatewise', short: 'G', cls: 'g', label: 'Card payment' },
-    wallet: { name: 'MoWallet', short: 'M', cls: 'w', label: 'Mobile money' },
-    books: { name: 'Your books', short: '₮', cls: '', label: 'Books' },
+    bank: { name: 'GTBank', short: 'B', cls: 'b', label: 'Bank transfer' },
+    gateway: { name: 'Paystack', short: 'P', cls: 'g', label: 'Card payment' },
+    wallet: { name: 'OPay', short: 'O', cls: 'w', label: 'OPay wallet' },
+    books: { name: 'Your books', short: '₦', cls: '', label: 'Books' },
   };
 
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const money = (n, cur = 'USD') => new Intl.NumberFormat('en-US', { style: 'currency', currency: cur }).format(n);
+  const money = (n) => `${n < 0 ? '-' : ''}₦${Math.abs(n).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const parse = (s) => (s ? new Date(s.replace(' ', 'T')) : null);
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -78,8 +78,8 @@ const PT = (() => {
 
   function footer() {
     return `<footer class="site"><div class="wrap">
-      <span>PayTrace · a demo on a simulated shop. No real money, people or banks.</span>
-      <span class="mono">Stage 3 · offline agent, no AI service</span>
+      <span>PayTrace is a portfolio demo on a simulated Nigerian shop. GTBank, Paystack, OPay and the other banks named here are real companies with no connection to it: every transaction, failure, outage and receipt is invented and says nothing about how they actually perform.</span>
+      <span class="mono">Simulated data · ₦ NGN</span>
     </div></footer>`;
   }
 

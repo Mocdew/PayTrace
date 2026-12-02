@@ -32,15 +32,30 @@ def test_every_showcase_case_gets_a_full_report(agent, truth):
         assert rep["verdict"]["headline"]
 
 
-@pytest.mark.parametrize("query", ["TXN111728", "111728", "txn111728"])
-def test_lookup_forms(agent, query):
-    res = agent.investigate(query)
+@pytest.mark.parametrize("form", ["{}", "{digits}", "{lower}"])
+def test_lookup_forms(agent, held, form):
+    res = agent.investigate(form.format(held, digits=held[3:], lower=held.lower()))
     assert res["type"] == "report"
-    assert res["report"]["txn_id"] == "TXN111728"
+    assert res["report"]["txn_id"] == held
 
 
-def test_gateway_hold_is_diagnosed(agent):
-    rep = agent.investigate("TXN111728")["report"]
+def test_provider_references_find_the_payment(agent, truth):
+    """A Paystack reference, an NIP session ID (with or without spaces) and an OPay number all lead to the payment."""
+    rows = truth.execute("SELECT txn_id, charge_id, bank_ref, wallet_ref FROM truth_payments").fetchall()
+    card = next(r for r in rows if r["charge_id"] and r["txn_id"] in agent.store.ledger
+                and agent.linker.txn_for("gateway", r["charge_id"]))
+    assert agent.investigate(card["charge_id"])["report"]["txn_id"] == card["txn_id"]
+    out = next(r for r in rows if r["bank_ref"] and agent.store.ledger[r["txn_id"]]["direction"] == "out"
+               and r["bank_ref"] in agent.store.bank)
+    spaced = " ".join(out["bank_ref"][i:i + 6] for i in range(0, 30, 6))
+    assert agent.investigate(spaced)["report"]["txn_id"] == out["txn_id"]
+    wal = next(r for r in rows if r["wallet_ref"] and r["wallet_ref"] in agent.store.wallet)
+    assert agent.investigate(wal["wallet_ref"])["report"]["txn_id"] == wal["txn_id"]
+    assert agent.investigate("₦" + f"{agent.store.ledger[card['txn_id']]['amount']:,.2f}")["type"] in ("results", "report")
+
+
+def test_gateway_hold_is_diagnosed(agent, held):
+    rep = agent.investigate(held)["report"]
     assert "holding" in rep["verdict"]["headline"].lower()
 
 

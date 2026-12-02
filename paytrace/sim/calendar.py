@@ -1,19 +1,20 @@
-"""Banking calendar: business days, holidays and the daily cut-off."""
+"""Banking calendar for Nigeria: business days and public holidays.
+
+NIP (NIBSS Instant Payments) transfers run 24 hours a day, 7 days a week, so a
+transfer starts the moment it's sent. Business days still matter for Paystack
+settlements and for anything a person at the bank has to do (recalls, checks).
+"""
 from __future__ import annotations
 
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, timedelta
 
-# Generic bank holidays inside the demo period.
+# Nigerian public holidays inside the demo period. Id el Maulud follows the moon; the government
+# announces the exact date each year, so this one is approximate.
 HOLIDAYS = {
-    date(2026, 7, 3),
-    date(2026, 9, 7),
-    date(2026, 10, 12),
-    date(2026, 11, 11),
-    date(2026, 11, 26),
+    date(2026, 6, 12),   # Democracy Day
+    date(2026, 8, 26),   # Id el Maulud (approximate)
+    date(2026, 10, 1),   # Independence Day
 }
-
-OPEN = time(8, 0)
-CUTOFF = time(15, 0)  # transfers sent after this go out next business day
 
 
 def is_business_day(d: date) -> bool:
@@ -34,11 +35,5 @@ def add_business_days(d: date, n: int) -> date:
 
 
 def processing_start(dt: datetime) -> datetime:
-    """When a bank actually starts working on a transfer submitted at ``dt``."""
-    d = dt.date()
-    if is_business_day(d):
-        if dt.time() < OPEN:
-            return datetime.combine(d, OPEN)
-        if dt.time() < CUTOFF:
-            return dt
-    return datetime.combine(next_business_day(d), OPEN)
+    """When the banking network starts working on a transfer sent at ``dt``: immediately (NIP is 24/7)."""
+    return dt

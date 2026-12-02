@@ -32,3 +32,9 @@ def protector(agent):
 def truth():
     """The answer key. Only the tests open it, never the agent."""
     return db.connect(db.TRUTH_DB)
+
+
+@pytest.fixture(scope="session")
+def held(truth):
+    """The demo case where Paystack is holding a card payment for a risk review."""
+    return truth.execute("SELECT txn_id FROM truth_showcase WHERE title = 'Card payment held by Paystack'").fetchone()[0]

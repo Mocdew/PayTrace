@@ -8,7 +8,7 @@ world (and its demo cases) stays exactly as it was:
 * proofs of payment that customers sent ("I've paid" receipts): real ones, and
   fakes that were made up, edited, reused or are impossible
 * emails asking to change a supplier's bank details: real ones and fraud
-* Harbor Bank's name-check register: who really holds each account
+* the NIBSS name enquiry register: who really holds each account
 
 The answer key (which bills are copies, which receipts and emails are fake)
 goes into the ground-truth database only.
@@ -19,15 +19,16 @@ import random
 from datetime import datetime, time, timedelta
 from typing import TYPE_CHECKING
 
+from .. import region
 from . import names
 
 if TYPE_CHECKING:
     from .world import Party, WorldBuilder
 
 FREE_MAIL = ["quickmail.example", "freemail.example", "inboxly.example"]
-BANK_NAMES = ["Summit Bank", "Riverside Bank", "Crest Bank", "Pioneer Bank", "Lakeshore Bank"]
-CREST_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-FEES = (10.0, 15.0, 20.0, 25.0)
+BANK_NAMES = list(region.OTHER_BANKS)
+FEES = region.NIP_FEES
+N = region.SYMBOL
 
 
 def iso(dt):
@@ -45,80 +46,80 @@ def h12(d: datetime) -> str:
 
 # ------------------------------------------------------------------ receipts
 def render_receipt(f: dict) -> str:
-    """Print a receipt the way the customer's bank (or MoWallet) lays it out."""
+    """Print a receipt the way the customer's bank (or OPay) lays it out. The layouts are invented."""
     d, amt = f["sent_at"], f["amount"]
-    if f["bank"] == "MoWallet":
+    if f["bank"] == "OPay":
         return "\n".join([
-            "MoWallet",
-            "Payment sent" if f["status"] == "Successful" else "Payment processing",
+            "OPay",
+            "Transfer successful" if f["status"] == "Successful" else "Transfer processing",
             "",
-            f"To: {f['to_name']} ({f['to_phone']})",
-            f"From: {f['from_name']} ({f['from_phone']})",
-            f"Amount: ${amt:,.2f}",
-            f"Message: {f['reference']}",
+            f"Recipient: {f['to_name']} ({f['to_phone']})",
+            f"Sender: {f['from_name']} ({f['from_phone']})",
+            f"Amount: {N}{amt:,.2f}",
+            f"Remark: {f['reference']}",
             f"Date: {d:%d %b %Y %H:%M}",
-            f"Transaction ID: {f['ref']}",
+            f"Transaction No.: {f['ref']}",
             f"Status: {f['status']}",
         ])
     to_full, frm = f["to_acct"], f["from_acct"]
-    if f["bank"] == "Summit Bank":
+    if f["bank"] == "Access Bank":
         return "\n".join([
-            "SUMMIT BANK", "Transfer Confirmation", "-" * 34,
-            f"Transaction ID:   {f['ref']}",
+            "ACCESS BANK", "Transaction Receipt", "-" * 34,
+            f"Session ID:       {f['ref']}",
             f"Date:             {d:%d/%m/%Y %H:%M}",
-            f"From:             {f['from_name'].upper()} (****{last4(frm)})",
-            f"To:               {f['to_name'].upper()}",
+            f"Sender:           {f['from_name'].upper()} (****{last4(frm)})",
+            f"Beneficiary:      {f['to_name'].upper()}",
             f"Beneficiary bank: {f['to_bank']}",
             f"Account:          ****{last4(to_full)}",
-            f"Amount:           USD {amt:,.2f}",
-            f"Reference:        {f['reference']}",
+            f"Amount:           NGN {amt:,.2f}",
+            f"Narration:        {f['reference']}",
             "Status:           Successful",
         ])
-    if f["bank"] == "Riverside Bank":
+    if f["bank"] == "UBA":
         return "\n".join([
-            "Riverside Bank · Payment receipt", "",
-            f"Ref No: {f['ref']}",
+            "UBA · Transfer receipt", "",
+            f"Session ID: {f['ref']}",
             f"Paid on: {d:%b} {d.day}, {d.year} at {h12(d)}",
-            f"Payer: {f['from_name']}, acct ending {last4(frm)}",
-            f"Payee: {f['to_name']} - {f['to_bank']} {to_full}",
-            f"Amount: ${amt:,.2f}",
-            f"Description: {f['reference']}",
-            "Status: COMPLETED",
+            f"Sender: {f['from_name']}, acct ending {last4(frm)}",
+            f"Beneficiary: {f['to_name']} - {f['to_bank']} {to_full}",
+            f"Amount: {N}{amt:,.2f}",
+            f"Narration: {f['reference']}",
+            "Status: SUCCESSFUL",
         ])
-    if f["bank"] == "Crest Bank":
+    if f["bank"] == "Fidelity Bank":
         fee = f.get("fee", 0.0)
         total = f.get("total", round(amt + fee, 2))
         return "\n".join([
-            "CREST BANK ONLINE", "Your payment has been sent.", "",
-            f"Confirmation #   {f['ref']}",
+            "FIDELITY BANK ONLINE", "Your transfer has been sent.", "",
+            f"Session ID       {f['ref']}",
             f"Sent             {d:%Y-%m-%d %H:%M:%S}",
             f"Sending account  {f['from_name']} ···{last4(frm)}",
-            f"Recipient        {f['to_name'].upper()} / {f['to_bank'].upper()} / {to_full}",
-            f"Amount           {amt:,.2f} USD",
-            f"Fee              {fee:,.2f} USD",
-            f"Total debited    {total:,.2f} USD",
-            f"Your reference   {f['reference']}",
+            f"Beneficiary      {f['to_name'].upper()} / {f['to_bank'].upper()} / {to_full}",
+            f"Amount           NGN {amt:,.2f}",
+            f"Fee              NGN {fee:,.2f}",
+            f"Total debited    NGN {total:,.2f}",
+            f"Narration        {f['reference']}",
         ])
-    if f["bank"] == "Pioneer Bank":
+    if f["bank"] == "Zenith Bank":
         return "\n".join([
-            "Pioneer Bank - Transfer Receipt", "",
-            f"Trans. Ref: {f['ref']}",
+            "Zenith Bank - Transfer Receipt", "",
+            f"Session ID: {f['ref']}",
             f"Value date: {d:%d-%b-%Y %H:%M}",
             f"Debit account: ****{last4(frm)} ({f['from_name'].upper()})",
             f"Credit account: {to_full} {f['to_bank']} ({f['to_name'].upper()})",
-            f"Transfer amount: USD {amt:,.2f}",
-            f"Narrative: {f['reference']}",
-            "Result: Processed",
+            f"Transfer amount: NGN {amt:,.2f}",
+            f"Narration: {f['reference']}",
+            "Result: Successful",
         ])
-    return "\n".join([  # Lakeshore Bank
-        "LAKESHORE BANK", "e-Receipt", "",
-        f"Transaction No.: {f['ref']}",
+    return "\n".join([  # First Bank
+        "FIRST BANK", "e-Receipt", "",
+        f"Session ID: {f['ref']}",
         f"Date/Time: {d.day} {d:%B %Y}, {d:%H:%M}",
         f"From: {f['from_name'].upper()} xxxx{last4(frm)}",
         f"To: {f['to_name'].upper()} ({f['to_bank']}) xxxx{last4(to_full)}",
-        f"Amount: ${amt:,.2f}",
+        f"Amount: {N}{amt:,.2f}",
         f"Remarks: {f['reference']}",
-        "Status: Success",
+        "Status: Successful",
     ])
 
 
@@ -373,24 +374,21 @@ class ProtectionPlanter:
 
     # --------------------------------------------------------- sender refs
     def new_sender_ref(self, bank: str, d: datetime, rng=None) -> str:
+        """A made-up NIP session ID, as it would be printed on a receipt from ``bank`` for a transfer at ``d``."""
         rng = rng or self.rng
-        digits = lambda k: "".join(rng.choices("0123456789", k=k))  # noqa: E731
         while True:
-            ref = {"Summit Bank": lambda: "SMB" + digits(9),
-                   "Riverside Bank": lambda: f"RVB{d:%y%m%d}{digits(5)}",
-                   "Crest Bank": lambda: f"CRT-{''.join(rng.choices(CREST_CHARS, k=4))}-{digits(4)}",
-                   "Pioneer Bank": lambda: "PNR" + digits(10),
-                   "Lakeshore Bank": lambda: f"LK{d:%Y%m%d}{digits(4)}"}[bank]()
-            if ref not in self.sender_refs:
+            ref = f"{region.BANK_CODES[bank]}{d:%y%m%d%H%M%S}" + "".join(rng.choices("0123456789", k=12))
+            if ref not in self.sender_refs and ref not in self.w._used:
                 self.sender_refs.add(ref)
                 return ref
 
     def stamp_sender_refs(self) -> None:
-        for txn, sent in self.w.sent_at.items():
-            tr = self.w.truth[txn]
-            row = self.bank_rows.get(tr["bank_ref"])
+        """An NIP transfer carries one session ID end to end: the customer's receipt shows the one on our statement."""
+        for txn in self.w.sent_at:
+            row = self.bank_rows.get(self.w.truth[txn]["bank_ref"])
             if row and row["kind"] == "transfer_in":
-                row["sender_ref"] = self.new_sender_ref(row["counterparty_bank"], sent)
+                row["sender_ref"] = row["bank_ref"]
+                self.sender_refs.add(row["bank_ref"])
 
     # ------------------------------------------------------------ receipts
     def bank_fields(self, txn: str) -> dict:
@@ -400,7 +398,7 @@ class ProtectionPlanter:
         row = self.bank_rows[tr["bank_ref"]]
         from .world import HOME_ACCOUNT
         return dict(bank=cust.bank, ref=row["sender_ref"], sent_at=self.w.sent_at[txn], from_name=cust.name,
-                    from_acct=cust.account, to_name="Demo Shop", to_bank="Harbor Bank", to_acct=HOME_ACCOUNT,
+                    from_acct=cust.account, to_name="Demo Shop", to_bank=region.HOME_BANK, to_acct=HOME_ACCOUNT,
                     amount=led["amount"] if tr["scenario"] == "short_paid" else row["amount"],
                     reference=self.w.sent_ref[txn], fee=0.0)
 
@@ -409,7 +407,7 @@ class ProtectionPlanter:
         cust = self.parties[led["counterparty_id"]]
         row = self.wallet_rows[tr["wallet_ref"]]
         from .world import WALLET_NUMBER
-        return dict(bank="MoWallet", ref=row["wallet_ref"], sent_at=row["created_at"], from_name=cust.name,
+        return dict(bank="OPay", ref=row["wallet_ref"], sent_at=row["created_at"], from_name=cust.name,
                     from_phone=cust.phone, to_name="Demo Shop", to_phone=WALLET_NUMBER, amount=row["amount"],
                     reference=row["message"] or led["invoice_id"], status="Successful")
 
@@ -420,7 +418,7 @@ class ProtectionPlanter:
             received = fields["sent_at"] + timedelta(hours=self.rng.uniform(0.1, 6))
             received = min(received, self.now - timedelta(minutes=self.rng.uniform(5, 40)))
         self.receipts.append(dict(received_at=received, customer_id=led["counterparty_id"],
-                                  invoice_id=led["invoice_id"], channel="wallet" if fields["bank"] == "MoWallet"
+                                  invoice_id=led["invoice_id"], channel="wallet" if fields["bank"] == "OPay"
                                   else "bank", text=render_receipt(fields), _txn=txn))
         self.receipt_truth.append(dict(kind=kind, expect=expect, txn_id=txn, note=note))
 
@@ -469,7 +467,7 @@ class ProtectionPlanter:
         for t in take([t for t in in_bank if w.truth[t]["scenario"] == "short_paid" and arrived(t)], 3):
             self.add_receipt(t, self.bank_fields(t), "genuine_short", "real",
                              note="their bank deducted a fee, so a little less arrived")
-        # Genuine, sent, but not arrived yet (incl. the live Riverside Bank outage).
+        # Genuine, sent, but not arrived yet (incl. the live UBA outage).
         transit = [t for t in in_bank if t in w.sent_at and w.sent_at[t] <= now and w.truth[t]["bank_ref"]
                    and self.bank_rows[w.truth[t]["bank_ref"]]["created_at"] > now]
         for t in sorted(transit)[:5]:
@@ -483,11 +481,11 @@ class ProtectionPlanter:
                   and w.truth[t]["outcome_at"] > now][:2]:
             used.add(t)
             self.add_receipt(t, dict(self.wallet_fields(t), status="Processing"), "wallet_pending", "wait",
-                             note="real; MoWallet still confirming")
+                             note="real; OPay still confirming")
         for t in take([t for t in in_wallet if w.truth[t]["outcome"] == "reversed" and w.truth[t]["outcome_at"]
                        and w.truth[t]["outcome_at"] <= now], 2):
             self.add_receipt(t, self.wallet_fields(t), "wallet_reversed", "fake",
-                             note="screenshot taken before MoWallet reversed the payment - no money arrived")
+                             note="screenshot taken before OPay reversed the payment - no money arrived")
 
         # Made up: the customer never sent anything.
         never = [t for t in in_bank if w.truth[t]["scenario"] == "never_arrived"
@@ -502,7 +500,7 @@ class ProtectionPlanter:
             if t in self.showcase_txns:
                 claimed = led["created_at"] + timedelta(hours=1.2)
             f = dict(bank=cust.bank, ref=self.new_sender_ref(cust.bank, claimed), sent_at=claimed,
-                     from_name=cust.name, from_acct=cust.account, to_name="Demo Shop", to_bank="Harbor Bank",
+                     from_name=cust.name, from_acct=cust.account, to_name="Demo Shop", to_bank=region.HOME_BANK,
                      to_acct=HOME_ACCOUNT, amount=led["amount"], reference=t if rng.random() < .6 else led["invoice_id"])
             self.add_receipt(t, f, "fabricated", "fake", note="no such payment was ever sent")
 
@@ -513,7 +511,7 @@ class ProtectionPlanter:
                        not in FEES], 5):
             real = self.bank_rows[w.truth[t]["bank_ref"]]["amount"]
             self.add_receipt(t, dict(self.bank_fields(t), amount=self.ledger[t]["amount"]), "edited_amount", "fake",
-                             note=f"real transfer was ${real:,.2f}; receipt edited to the invoice amount")
+                             note=f"real transfer was {N}{real:,.2f}; receipt edited to the invoice amount")
 
         # Reused: an old real receipt sent again for a new order (own, and someone else's).
         donors = take([t for t in in_bank if w.truth[t]["scenario"] == "normal" and arrived(t)
@@ -543,16 +541,17 @@ class ProtectionPlanter:
                              received=min(self.ledger[t]["created_at"] + timedelta(hours=rng.uniform(3, 20)),
                                           now - timedelta(minutes=rng.uniform(10, 90))))
 
-        # Mobile money receipts for payments MoWallet never saw.
+        # Wallet receipts for payments OPay never saw.
         for c in rng.sample([c for c in w.customers if c.habits["rail"] == "wallet"], 2):
-            amount = round(min(max(rng.lognormvariate(4.3, 0.6), 8), 600), 2)
+            amount = float(round(min(max(rng.lognormvariate(10.0, 0.6), 2_500), 180_000), -1))
             t = self.new_order(c, amount, "wallet")
             from .world import WALLET_NUMBER
-            f = dict(bank="MoWallet", ref="MW" + "".join(rng.choices("0123456789", k=9)),
-                     sent_at=self.ledger[t]["created_at"] + timedelta(minutes=rng.uniform(2, 50)), from_name=c.name,
+            sent = (self.ledger[t]["created_at"] + timedelta(minutes=rng.uniform(2, 50))).replace(microsecond=0)
+            f = dict(bank="OPay", ref=f"{sent:%y%m%d%H%M%S}" + "".join(rng.choices("0123456789", k=8)),
+                     sent_at=sent, from_name=c.name,
                      from_phone=c.phone, to_name="Demo Shop", to_phone=WALLET_NUMBER, amount=amount, reference=t,
                      status="Successful")
-            self.add_receipt(t, f, "wallet_fabricated", "fake", note="MoWallet has no such payment")
+            self.add_receipt(t, f, "wallet_fabricated", "fake", note="OPay has no such payment")
 
         # Impossible receipts: something on them can't be true.
         def cust_at(*banks):
@@ -563,11 +562,11 @@ class ProtectionPlanter:
             return c
 
         def fake(c, flaw, **kw):
-            amount = round(min(max(rng.lognormvariate(5.2, 0.7), 20), 3000), 2)
+            amount = float(round(min(max(rng.lognormvariate(10.9, 0.7), 6_000), 900_000), -1))
             t = self.new_order(c, amount, "bank")
             sent = self.ledger[t]["created_at"] + timedelta(hours=rng.uniform(0.3, 4))
             f = dict(bank=c.bank, ref=self.new_sender_ref(c.bank, sent), sent_at=sent, from_name=c.name,
-                     from_acct=c.account, to_name="Demo Shop", to_bank="Harbor Bank", to_acct=HOME_ACCOUNT,
+                     from_acct=c.account, to_name="Demo Shop", to_bank=region.HOME_BANK, to_acct=HOME_ACCOUNT,
                      amount=amount, reference=t, fee=0.0)
             f.update(kw.get("fields", {}))
             for k, fn in kw.get("compute", {}).items():
@@ -577,21 +576,21 @@ class ProtectionPlanter:
                 rec = now - timedelta(minutes=rng.uniform(30, 180))
             self.add_receipt(t, f, f"impossible_{flaw}", "fake", note=kw["note"], received=rec)
 
-        c = cust_at("Summit Bank")
-        fake(c, "wrong_format", compute={"ref": lambda f: "PNR" + "".join(rng.choices("0123456789", k=10))},
-             note="a Summit Bank receipt with a Pioneer Bank-style transaction ID")
-        c = cust_at("Riverside Bank", "Crest Bank", "Pioneer Bank")
+        c = cust_at("Access Bank")
+        fake(c, "wrong_format", compute={"ref": lambda f: self.new_sender_ref("Zenith Bank", f["sent_at"])},
+             note="an Access Bank receipt whose session ID starts with Zenith Bank's code")
+        c = cust_at("UBA", "Fidelity Bank", "Zenith Bank")
         wrong = HOME_ACCOUNT[:-2] + HOME_ACCOUNT[-1] + HOME_ACCOUNT[-2]
         fake(c, "wrong_payee", fields={"to_acct": wrong}, note=f"paid to account {wrong}, not Demo Shop's")
-        c = cust_at("Summit Bank", "Pioneer Bank", "Crest Bank")
+        c = cust_at("Access Bank", "Zenith Bank", "Fidelity Bank")
         fake(c, "future_date", compute={"sent_at": lambda f: now + timedelta(hours=rng.uniform(20, 40))},
              note="dated tomorrow")
-        c = cust_at("Riverside Bank", "Lakeshore Bank")
+        c = cust_at("UBA", "First Bank")
         fake(c, "id_date_mismatch",
              compute={"ref": lambda f: self.new_sender_ref(f["bank"], f["sent_at"] - timedelta(days=rng.randint(3, 9)))},
-             note="the date inside the transaction ID doesn't match the date on the receipt")
-        c = cust_at("Crest Bank")
-        fake(c, "totals", fields={"fee": 1.50}, compute={"total": lambda f: round(f["amount"] + 15.0, 2)},
+             note="the date inside the session ID doesn't match the date on the receipt")
+        c = cust_at("Fidelity Bank")
+        fake(c, "totals", fields={"fee": 26.88}, compute={"total": lambda f: round(f["amount"] + 268.80, 2)},
              note="amount + fee doesn't equal the total debited")
 
         order = sorted(range(len(self.receipts)), key=lambda k: self.receipts[k]["received_at"])
@@ -623,12 +622,12 @@ class ProtectionPlanter:
         if self.rng.random() < 0.6:
             return self.person().upper()
         first = sup.name.split()[0].upper()
-        return f"{first} {self.rng.choice(['TRADING SERVICES', 'GLOBAL VENTURES', 'HOLDINGS LTD'])}"
+        return f"{first} {self.rng.choice(['TRADING SERVICES', 'GLOBAL RESOURCES', 'HOLDINGS LTD'])}"
 
     def holder(self, name: str) -> str:
         base = name.split("(")[0].strip().upper()
         if self.rng.random() < 0.3:
-            for suffix in (" LLC", " LTD", " INC", " & CO"):
+            for suffix in (" NIG. LTD", " LTD", " ENTERPRISES", " VENTURES"):
                 if base.endswith(suffix):
                     return base[: -len(suffix)]
         return base
@@ -749,7 +748,7 @@ class ProtectionPlanter:
         def bill_case(bill_id, title, answer):
             b = by_id[bill_id]
             sc.append(dict(feature="pay", ref=bill_id, title=title, answer=answer,
-                           story=f"{name(b['counterparty_id'])} sent bill {b['supplier_ref']} for ${b['amount']:,.2f} "
+                           story=f"{name(b['counterparty_id'])} sent bill {b['supplier_ref']} for {N}{b['amount']:,.2f} "
                                  f"on {b['issued_at']:%d %b}. Should you pay it?"))
 
         copy_open = next((b for b in self.bill_truth if b["kind"] == "copy_open"), None)
@@ -759,10 +758,10 @@ class ProtectionPlanter:
         for t, title, answer in [
                 ("Paid the same bill twice", "A bill a colleague already paid",
                  "Don't pay: already sent twice (the first payment is stuck, then it was resent)"),
-                ("Sent this morning (not late)", "A bill paid this morning",
-                 "Don't pay again: the payment sent this morning is on schedule"),
+                ("Supplier says it hasn't arrived (it has)", "A bill paid this morning",
+                 "Don't pay again: the transfer sent this morning was credited within a minute"),
                 ("Books say paid, money came back", "A bill your books say is paid",
-                 "Pay again once the account details are fixed: the payment came back (name mismatch)")]:
+                 "Pay again once the account details are fixed: the payment was refused and reversed")]:
             case = next((c for c in w.showcase if c["title"] == t), None)
             if case:
                 bill_case(self.ledger[case["txn_id"]]["invoice_id"], title, answer)
@@ -802,7 +801,7 @@ class ProtectionPlanter:
         receipt_case("reused_other", "A receipt from a new customer")
         receipt_case("impossible_wrong_payee", "A receipt that looks perfect")
         receipt_case("genuine_short", "A real transfer")
-        receipt_case("wallet_reversed", "Mobile money screenshot")
+        receipt_case("wallet_reversed", "OPay screenshot")
 
         def change_case(tactic, title):
             for r, tr in zip(self.requests, self.request_truth):

@@ -63,7 +63,7 @@ CREATE TABLE ledger_payments (
     note TEXT
 );
 
--- Harbor Bank: the business's bank account (statement + payment orders).
+-- GTBank: the business's bank account (statement + NIP transfers). bank_ref is the NIP session ID.
 CREATE TABLE bank_transactions (
     bank_ref TEXT PRIMARY KEY,       -- HBnnnnnnnnnn
     kind TEXT NOT NULL,              -- transfer_out | transfer_in | payout_in | return_in | recall_out
@@ -81,9 +81,9 @@ CREATE TABLE bank_transactions (
     sender_ref TEXT                  -- incoming transfers: the sending bank's own transaction ID
 );
 
--- Gatewise: card payment gateway.
+-- Paystack: card payments.
 CREATE TABLE gateway_charges (
-    charge_id TEXT PRIMARY KEY,      -- ch_xxxxxxxxxxxxxx
+    charge_id TEXT PRIMARY KEY,      -- T + 15 digits
     amount REAL NOT NULL,
     fee REAL NOT NULL,
     net REAL NOT NULL,
@@ -96,7 +96,7 @@ CREATE TABLE gateway_charges (
     payout_id TEXT
 );
 
--- Gatewise pays charges out to Harbor Bank in daily batches.
+-- Paystack settles charges to GTBank the next business day, in daily batches.
 CREATE TABLE gateway_payouts (
     payout_id TEXT PRIMARY KEY,      -- po_xxxxxxxxxx
     amount REAL NOT NULL,
@@ -107,7 +107,7 @@ CREATE TABLE gateway_payouts (
     charge_count INTEGER NOT NULL
 );
 
--- MoWallet: mobile money wallet.
+-- OPay: wallet payments by phone number.
 CREATE TABLE wallet_transactions (
     wallet_ref TEXT PRIMARY KEY,     -- MWnnnnnnnnn
     direction TEXT NOT NULL,
@@ -157,7 +157,7 @@ CREATE TABLE change_requests (
     status TEXT NOT NULL             -- new | acted_on
 );
 
--- Stage 3: Harbor Bank's name-check service (who really holds an account), one lookup at a time.
+-- Stage 3: the NIBSS name enquiry service (who really holds an account), one lookup at a time.
 CREATE TABLE name_check (
     bank TEXT NOT NULL,
     account_no TEXT NOT NULL,

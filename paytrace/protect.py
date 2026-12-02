@@ -17,16 +17,15 @@ import statistics
 from datetime import datetime, timedelta
 from functools import lru_cache
 
-from . import knowledge
-from .agent import BUSINESS, Investigator, bank_time, dur, hours_between, money, when
-from .sim.calendar import processing_start
+from . import knowledge, region
+from .agent import BUSINESS, Investigator, dur, hours_between, money, when
 from .text import compact, invoice_key, name_check, name_similarity, osa_distance
 
 LEVEL = {"stop": 4, "wait": 3, "check": 2, "info": 1, "ok": 0}
 TONE = {"stop": "bad", "wait": "warn", "check": "warn", "info": "info", "ok": "good"}
 PRESSURE = ["immediate", "urgent", "today", "audit", "outstanding invoice", "reply to this email only",
             "phone lines", "can no longer", "will be closed", "this week", "confidential", "asap"]
-PHONE = re.compile(r"\+1-555-\d{3}-\d{4}")
+PHONE = re.compile(r"\+234 ?\d{3} ?\d{3} ?\d{4}")
 BANKS = list(knowledge.BANK_REF_FORMATS)
 
 
@@ -45,17 +44,18 @@ def last4(x: str | None) -> str | None:
 
 # ======================================================================= receipts
 RECEIPT_LABELS = {
-    "ref": ["transaction id", "transaction no.", "transaction no", "ref no", "confirmation #", "trans. ref",
-            "reference number", "transaction reference"],
+    "ref": ["session id", "transaction id", "transaction no.", "transaction no", "ref no", "confirmation #",
+            "trans. ref", "reference number", "transaction reference"],
     "sent_at": ["date/time", "paid on", "value date", "sent", "date"],
-    "from": ["sending account", "debit account", "payer", "from"],
-    "to": ["credit account", "recipient", "payee", "to"],
+    "from": ["sending account", "debit account", "payer", "sender", "from"],
+    "to": ["credit account", "recipient", "beneficiary", "payee", "to"],
     "to_bank": ["beneficiary bank"],
     "to_acct": ["account"],
     "total": ["total debited", "total"],
     "fee": ["fee"],
     "amount": ["transfer amount", "amount"],
-    "reference": ["your reference", "reference", "description", "narrative", "remarks", "message"],
+    "reference": ["your reference", "reference", "description", "narrative", "narration", "remarks", "remark",
+                  "message"],
     "status": ["status", "result"],
 }
 _LABELS = sorted(((lab, key) for key, labs in RECEIPT_LABELS.items() for lab in labs), key=lambda x: -len(x[0]))
@@ -79,7 +79,7 @@ def parse_amount(text: str) -> float | None:
 
 
 def split_party(value: str) -> dict:
-    """'VICTOR LOPEZ (****4821)', 'Demo Shop - Harbor Bank 4410093317', ... -> name / account / phone."""
+    """'TUNDE BELLO (****4821)', 'Demo Shop - GTBank 0123456789', ... -> name / account / phone."""
     phone = PHONE.search(value)
     digits = [d for d in re.findall(r"\d{4,}", PHONE.sub(" ", value))]
     acct = digits[-1] if digits else None
@@ -88,7 +88,7 @@ def split_party(value: str) -> dict:
     name = re.sub(r"\(\s*(\*+|·+|x+)?\s*\d+\s*\)|(\*|·|x{2,})+\s*\d+|acct ending \d+|\d{4,}", " ", name, flags=re.I)
     paren = re.search(r"\(([^)]*[A-Za-z][^)]*)\)", name)
     name = re.sub(r"\(\s*\)", " ", name)
-    for b in ["Harbor Bank", "HARBOR BANK"]:
+    for b in [region.HOME_BANK, region.HOME_BANK.upper()]:
         name = name.replace(b, " ")
     name = re.split(r"\s[/\-]\s|,", name)[0]
     name = " ".join(name.split()).strip(" /-,")
@@ -98,7 +98,7 @@ def split_party(value: str) -> dict:
 
 
 def parse_receipt(text: str) -> dict:
-    """Read a pasted receipt (any of the banks' layouts, or MoWallet) into fields."""
+    """Read a pasted receipt (any of the banks' layouts, or OPay) into fields."""
     lines = [ln.strip() for ln in (text or "").splitlines() if ln.strip()]
     raw: dict[str, str] = {}
     for ln in lines:
@@ -108,14 +108,15 @@ def parse_receipt(text: str) -> dict:
                 raw[key] = m.group(1).strip()
                 break
     head = " ".join(lines[:2]).lower()
-    provider = next((b for b in BANKS + ["MoWallet"] if b.lower() in head), None)
+    provider = next((b for b in BANKS + [region.WALLET] if b.lower() in head), None)
     if not provider:
-        provider = next((b for b in BANKS + ["MoWallet"] if b.lower() in (text or "").lower()), None)
+        provider = next((b for b in BANKS + [region.WALLET] if b.lower() in (text or "").lower()), None)
     f = dict(provider=provider, ref=None, sent_at=None, amount=None, fee=None, total=None, reference=None,
              status=raw.get("status"), from_name=None, from_acct=None, from_phone=None, to_name=None, to_acct=None,
              to_phone=None, to_bank=raw.get("to_bank"))
     if "ref" in raw:
-        f["ref"] = raw["ref"].split()[0].strip().upper()
+        f["ref"] = re.sub(r"\s+", "", raw["ref"]).upper() if re.fullmatch(r"[\d\s]+", raw["ref"]) \
+            else raw["ref"].split()[0].strip().upper()
     if "sent_at" in raw:
         f["sent_at"] = parse_date(raw["sent_at"])
     for k in ("amount", "fee", "total"):
@@ -131,8 +132,8 @@ def parse_receipt(text: str) -> dict:
         f.update(to_name=p["name"], to_acct=p["acct"], to_phone=p["phone"])
     if "to_acct" in raw and not f["to_acct"]:
         f["to_acct"] = split_party(raw["to_acct"])["acct"]
-    if not f["to_bank"] and re.search(r"harbor bank", text or "", re.I):
-        f["to_bank"] = "Harbor Bank"
+    if not f["to_bank"] and re.search(re.escape(region.HOME_BANK), text or "", re.I):
+        f["to_bank"] = region.HOME_BANK
     return f
 
 
@@ -161,22 +162,22 @@ class Protector:
             evs = [e for e in self.s.events_for("bank", ref) if e["at"] <= at]
             st = {e["stage"]: e for e in evs}
             if "rejected" in st:
-                return dict(code="failed", text=f"rejected by Harbor Bank on {when(st['rejected']['at'])}",
+                return dict(code="failed", text=f"declined by GTBank on {when(st['rejected']['at'])}",
                             cause=knowledge.cause(st["rejected"]["code"]))
             if "rejected_by_beneficiary" in st or "returned" in st:
                 e = st.get("rejected_by_beneficiary") or st["returned"]
-                return dict(code="failed", text=f"refused by {txn['dest_bank']} on {when(e['at'])} and sent back",
+                return dict(code="failed", text=f"refused by {txn['dest_bank']} on {when(e['at'])} and reversed",
                             cause=knowledge.cause(e["code"]))
             if "credited_at_beneficiary" in st:
                 return dict(code="delivered", at=st["credited_at_beneficiary"]["at"],
                             text=f"delivered on {when(st['credited_at_beneficiary']['at'])}")
             sent = st.get("sent_to_network")
             if not sent:
-                return dict(code="in_flight", late=False, text="still at Harbor Bank, about to go out", expected_by=None)
+                return dict(code="in_flight", late=False, text="still at GTBank, about to go out", expected_by=None)
             exp = self.inv.timing.expect("bank_out", txn["dest_bank"])
             elapsed = hours_between(sent["at"], at)
             late = self.inv._late(elapsed, exp)
-            by = bank_time(sent["at"] + timedelta(hours=exp.p90_h)) if exp else None
+            by = sent["at"] + timedelta(hours=exp.p90_h) if exp else None
             return dict(code="in_flight", late=late, sent=sent["at"], expected_by=by,
                         text=f"sent {when(sent['at'])}" + (f", overdue (normally there by {when(by)})" if late and by
                                                            else f", expected by {when(by)}" if by else ""))
@@ -184,12 +185,12 @@ class Protector:
         st = {e["stage"]: e for e in evs}
         if "failed" in st or "reversed" in st:
             e = st.get("failed") or st["reversed"]
-            return dict(code="failed", text=f"failed at MoWallet on {when(e['at'])}", cause=knowledge.cause(e["code"]))
+            return dict(code="failed", text=f"failed at OPay on {when(e['at'])}", cause=knowledge.cause(e["code"]))
         if "completed" in st:
             return dict(code="delivered", at=st["completed"]["at"], text=f"delivered on {when(st['completed']['at'])}")
         start = st["initiated"]["at"] if "initiated" in st else txn["created_at"]
         return dict(code="in_flight", late=hours_between(start, at) > 0.25, sent=start, expected_by=None,
-                    text=f"pending at MoWallet since {when(start)}")
+                    text=f"pending at OPay since {when(start)}")
 
     def cadence(self, party_id: str) -> float:
         """Typical number of days between this supplier's bills."""
@@ -278,7 +279,7 @@ class Protector:
             stoppable = lst["code"] in ("in_flight", "unknown")
             f.append(finding("stop", "Already paid twice",
                              f"{' and '.join(t['txn_id'] for t, _ in live)} both pay this bill. "
-                             + (f"{later['txn_id']} hasn't arrived yet, so ask Harbor Bank to stop it now."
+                             + (f"{later['txn_id']} hasn't arrived yet, so ask GTBank to stop it now."
                                 if stoppable else f"Ask {name} to refund one.")))
         for t, st in live:
             if st["code"] == "delivered":
@@ -288,14 +289,14 @@ class Protector:
             elif st["code"] == "in_flight" and st.get("late"):
                 f.append(finding("wait", "Already sent - running late",
                                  f"{t['txn_id']} was {st['text']}. Paying again won't speed it up: it would pay the "
-                                 f"bill twice. Ask Harbor Bank to trace it instead."))
+                                 f"bill twice. Ask GTBank to trace it instead."))
             elif st["code"] == "in_flight":
                 f.append(finding("wait", "Already sent - on its way",
                                  f"{t['txn_id']} ({money(t['amount'])}) was {st['text']}. Paying again would pay the "
                                  f"bill twice."))
             else:
                 f.append(finding("check", "Recorded, but the bank has no record",
-                                 f"{t['txn_id']} is in your books, but Harbor Bank never received it. Check the bank "
+                                 f"{t['txn_id']} is in your books, but GTBank never received it. Check the bank "
                                  f"portal before paying again."))
         failed = [(t, st) for t, st in mine if st["code"] == "failed"]
         if failed and not live:
@@ -351,7 +352,7 @@ class Protector:
         # 3. Where would the money go?
         bank, acct = dest_bank or sup["bank_name"], dest_account or sup["account_no"]
         if dest_account and not dest_bank:  # mobile money: the supplier's wallet number
-            bank, acct = "MoWallet", dest_account
+            bank, acct = "OPay", dest_account
             if dest_account != sup["phone"]:
                 f.append(finding("check", "A different wallet number",
                                  f"{dest_account} isn't {name}'s number on file ({sup['phone']})."))
@@ -402,7 +403,7 @@ class Protector:
             first_t, later = live[0][0], live[-1][0]
             act(f"Don't pay {bill['id']} again", "It has already gone out twice.", urgent=True)
             if live[-1][1]["code"] in ("in_flight", "unknown"):
-                act(f"Ask Harbor Bank to stop {later['txn_id']}",
+                act(f"Ask GTBank to stop {later['txn_id']}",
                     f"It hasn't reached {name} yet. Open {later['txn_id']} in Investigate for the details.",
                     urgent=True)
                 act(f"If it can't be stopped, ask {name} for a refund", "The drafted letter below asks for one.")
@@ -436,7 +437,7 @@ class Protector:
             late = any(x["title"].endswith("running late") for x in f)
             act("Don't pay again", "The first payment is still on its way.", urgent=True)
             if late and going:
-                act(f"Ask Harbor Bank to trace {going['txn_id']}",
+                act(f"Ask GTBank to trace {going['txn_id']}",
                     f"Open {going['txn_id']} in Investigate for a drafted trace request.")
             elif going:
                 st = self.state_at(going, at)
@@ -460,7 +461,7 @@ class Protector:
                 if x["level"] == "check" and x["title"].startswith("Someone is trying"):
                     act(f"Pay only {name}'s account on file", x["detail"], urgent=True)
                 elif x["level"] == "check" and x["title"].startswith("Recorded"):
-                    act("Check the Harbor Bank portal", x["detail"])
+                    act("Check the GTBank portal", x["detail"])
         else:
             for x in f:
                 if x["title"].startswith("An earlier"):
@@ -486,7 +487,7 @@ class Protector:
                 and self.state_at(t, at)["code"] == "delivered"]
         holder = self.s.name_check.get((bank, acct))
         result = name_check(sup["name"], holder)
-        nc = f"Harbor Bank's name check: {bank} ···{acct[-4:]} "
+        nc = f"NIBSS name enquiry: {bank} ···{acct[-4:]} "
         if result == "no_account":
             out.append(finding("stop", "That account doesn't exist", nc + "has no such account."))
         elif result == "no_match":
@@ -523,16 +524,16 @@ class Protector:
         checks: list[dict] = []
         steps: list[dict] = []
         add = lambda state, title, detail="": checks.append(dict(state=state, title=title, detail=detail))  # noqa: E731
-        wallet = f["provider"] == "MoWallet"
+        wallet = f["provider"] == region.WALLET
         read = [k for k in ("provider", "ref", "sent_at", "amount") if f[k]]
         steps.append(dict(title="Read the receipt",
-                          detail=f"{f['provider'] or 'Unknown bank'}, transaction {f['ref'] or '?'}, "
+                          detail=f"{f['provider'] or 'Unknown bank'}, {'transaction' if wallet else 'session ID'} {f['ref'] or '?'}, "
                                  f"{money(f['amount']) if f['amount'] else '?'}, dated "
                                  f"{when(f['sent_at']) if f['sent_at'] else '?'}, from {f['from_name'] or '?'}."))
         if len(read) < 3 or not f["amount"]:
             return self._receipt_result(f, "unreadable", checks, steps, None, None, None,
                                         detail="Paste the full text of the receipt: it needs at least the bank, the "
-                                               "transaction ID, the date and the amount.")
+                                               "session ID, the date and the amount.")
 
         # Who sent it, and for which order?
         inv = s.invoices.get(invoice_id) if invoice_id else None
@@ -562,12 +563,12 @@ class Protector:
         if wallet:
             if f["to_phone"] and f["to_phone"] != self.wallet_number:
                 impossible.append(("Paid to a number that isn't yours",
-                                   f"It was sent to {f['to_phone']}; your MoWallet number is {self.wallet_number}."))
+                                   f"It was sent to {f['to_phone']}; your OPay number is {self.wallet_number}."))
         elif f["to_acct"]:
             ours = self.home_account
             if (len(f["to_acct"]) > 4 and f["to_acct"] != ours) or f["to_acct"][-4:] != ours[-4:]:
                 impossible.append(("Paid to an account that isn't yours",
-                                   f"The receipt shows account {f['to_acct']}; yours at Harbor Bank is {ours}."))
+                                   f"The receipt shows account {f['to_acct']}; yours at GTBank is {ours}."))
         if f["sent_at"] and f["sent_at"] > now + timedelta(minutes=5):
             impossible.append(("Dated in the future", f"It says {when(f['sent_at'])}; it's now {when(now)}."))
         if f["ref"] and f["provider"]:
@@ -575,9 +576,9 @@ class Protector:
                                                                                                          (None, None)))
             if pattern and not re.fullmatch(pattern, f["ref"]):
                 other = next((b for b, (p, _) in knowledge.BANK_REF_FORMATS.items() if re.fullmatch(p, f["ref"])), None)
-                impossible.append((f"Not a real {f['provider']} transaction ID",
-                                   f"{f['provider']} IDs look like {desc}; “{f['ref']}” doesn't"
-                                   + (f" - it's in {other}'s format." if other else ".")))
+                impossible.append((f"Not a real {f['provider']} " + ("transaction number" if wallet else "session ID"),
+                                   f"{f['provider']} uses {desc}; “{f['ref']}” isn't"
+                                   + (f" - it starts with {other}'s code." if other else ".")))
             elif pattern and f["provider"] in knowledge.BANK_REF_DATES and f["sent_at"]:
                 start, fmt = knowledge.BANK_REF_DATES[f["provider"]]
                 n = len(datetime(2026, 1, 1).strftime(fmt))
@@ -586,8 +587,8 @@ class Protector:
                 except ValueError:
                     inside = None
                 if inside and inside != f["sent_at"].date():
-                    impossible.append(("The date inside the transaction ID doesn't match",
-                                       f"{f['provider']} puts the payment date inside its IDs: this one says "
+                    impossible.append(("The date inside the session ID doesn't match",
+                                       f"Every NIP session ID contains the transfer date: this one says "
                                        f"{inside:%d %b}, but the receipt is dated {f['sent_at']:%d %b}."))
         if f["fee"] is not None and f["total"] is not None and abs(f["amount"] + f["fee"] - f["total"]) > 0.005:
             impossible.append(("The numbers don't add up",
@@ -596,7 +597,7 @@ class Protector:
         for title, detail in impossible:
             add("bad", title, detail)
         if not impossible:
-            add("good", "Nothing impossible on it", "Paid to your account, a real transaction ID format, a sensible "
+            add("good", "Nothing impossible on it", "Paid to your account, a real session ID format, a sensible "
                                                     "date" + (", and the totals add up." if f["total"] else "."))
         steps.append(dict(title="Checked it could be true",
                           detail="; ".join(t for t, _ in impossible) + "." if impossible else
@@ -614,7 +615,7 @@ class Protector:
                     (received_at is None or r["received_at"] < received_at):
                 who = s.counterparties[r["customer_id"]]["name"] if r["customer_id"] else "someone"
                 add("bad", f"Already sent to you as {rid}",
-                    f"{who} sent a receipt with the same transaction ID on {when(r['received_at'])}"
+                    f"{who} sent a receipt with the same session ID on {when(r['received_at'])}"
                     f" for {r['invoice_id']}.")
 
         # --- Find the money.
@@ -624,7 +625,7 @@ class Protector:
         if rec and rec["direction"] == "in":
             rec_ref = rec["wallet_ref"] if wallet else rec["bank_ref"]
             arrived = rec["created_at"] if wallet else rec["booked_at"]
-            add("good", f"Found it at {'MoWallet' if wallet else 'Harbor Bank'}",
+            add("good", f"Found it at {'OPay' if wallet else 'GTBank'}",
                 f"{rec_ref}: {money(rec['amount'])} from {rec['counterparty_name']}, {when(arrived)}.")
             owner_txn = self.inv.linker.txn_for(system, rec_ref)
             owner = s.ledger.get(owner_txn) if owner_txn else None
@@ -644,16 +645,16 @@ class Protector:
             if f["sent_at"]:
                 if wallet and abs(hours_between(rec["created_at"], f["sent_at"])) > 0.2:
                     add("bad", "The date has been changed",
-                        f"MoWallet has this payment at {when(rec['created_at'])}; the receipt says {when(f['sent_at'])}.")
+                        f"OPay has this payment at {when(rec['created_at'])}; the receipt says {when(f['sent_at'])}.")
                 elif not wallet and arrived and arrived < f["sent_at"] - timedelta(minutes=5):
                     add("bad", "The date has been changed",
                         f"The receipt says it was sent {when(f['sent_at'])}, but this money arrived on "
                         f"{when(arrived)} - before that.")
             diff = round(f["amount"] - rec["amount"], 2)
             if abs(diff) >= 0.01:
-                if not wallet and diff in (10.0, 15.0, 20.0, 25.0):
-                    add("warn", f"{money(diff)} less arrived", f"Their bank deducted a fee: {money(rec['amount'])} "
-                                                               f"arrived of {money(f['amount'])}.")
+                if not wallet and diff in region.NIP_FEES:
+                    add("warn", f"{money(diff)} less arrived", f"They took their bank's NIP transfer charge out of it: "
+                                                               f"{money(rec['amount'])} arrived of {money(f['amount'])}.")
                     code = "real_short"
                 else:
                     add("bad", "The amount has been changed",
@@ -663,20 +664,20 @@ class Protector:
             stage = evs[-1]["stage"] if evs else None
             if stage in ("reversed", "failed", "recalled"):
                 add("bad", "The payment was reversed" if stage != "failed" else "The payment failed",
-                    f"{'MoWallet' if wallet else 'The bank'} {stage} it on {when(evs[-1]['at'])}. No money stayed with "
+                    f"{'OPay' if wallet else 'The bank'} {stage} it on {when(evs[-1]['at'])}. No money stayed with "
                     f"you.")
                 code = code or "reversed"
             elif wallet and stage not in ("completed",):
-                add("warn", "Still pending at MoWallet", f"Started {when(rec['created_at'])}; MoWallet hasn't confirmed it "
+                add("warn", "Still pending at OPay", f"Started {when(rec['created_at'])}; OPay hasn't confirmed it "
                                                          f"yet. It will either complete or be reversed.")
                 code = "wait"
-            steps.append(dict(title=f"Looked it up at {'MoWallet' if wallet else 'Harbor Bank'}",
-                              detail=f"Found {rec_ref} with the same transaction ID."))
+            steps.append(dict(title=f"Looked it up at {'OPay' if wallet else 'GTBank'}",
+                              detail=f"Found {rec_ref} with the same session ID."))
         else:
-            add("info", f"Not found at {'MoWallet' if wallet else 'Harbor Bank'}",
-                f"Nothing has arrived with transaction ID {f['ref']}.")
-            steps.append(dict(title=f"Looked it up at {'MoWallet' if wallet else 'Harbor Bank'}",
-                              detail=f"No payment with transaction ID {f['ref']} has arrived."))
+            add("info", f"Not found at {'OPay' if wallet else 'GTBank'}",
+                f"Nothing has arrived with session ID {f['ref']}.")
+            steps.append(dict(title=f"Looked it up at {'OPay' if wallet else 'GTBank'}",
+                              detail=f"No payment with session ID {f['ref']} has arrived."))
             code = "not_found"
             if f["sent_at"] and not impossible:
                 code = self._still_early(f, add, steps)
@@ -695,23 +696,20 @@ class Protector:
     def _still_early(self, f: dict, add, steps: list[dict]) -> str:
         """Nothing has arrived yet. Is that normal for when and how it was sent?"""
         now = self.now
-        if f["provider"] == "MoWallet":
+        if f["provider"] == "OPay":
             if hours_between(f["sent_at"], now) < 0.25:
-                add("info", "Sent a moment ago", "MoWallet usually confirms within a minute. Check again shortly.")
+                add("info", "Sent a moment ago", "OPay usually confirms within a minute. Check again shortly.")
                 return "wait"
-            add("bad", "MoWallet payments arrive within a minute",
+            add("bad", "OPay payments arrive within a minute",
                 f"It says it was sent {when(f['sent_at'])} - {dur(hours_between(f['sent_at'], now))} ago.")
             return "not_found"
         bank = f["provider"]
         exp = self.inv.timing.expect("bank_out", bank)
-        start = processing_start(f["sent_at"])
-        if start > now:
-            add("info", "Sent after the cut-off", f"{bank} sends it {when(start)}.")
-            return "wait"
+        start = f["sent_at"]  # NIP runs 24/7: no cut-off, no waiting for the next business day
         elapsed = hours_between(start, now)
         late = self.inv._late(elapsed, exp)
-        by = bank_time(start + timedelta(hours=max(exp.p90_h * 1.25, exp.p90_h + 1))) if exp else None
-        norm = (f"Transfers between {bank} and Harbor Bank usually take {dur(exp.p50_h)}; 90% arrive within "
+        by = start + timedelta(hours=max(exp.p90_h * 1.25, exp.p90_h + 1)) if exp else None
+        norm = (f"Transfers between {bank} and GTBank usually take {dur(exp.p50_h)}; 90% arrive within "
                 f"{dur(exp.p90_h)}.") if exp else ""
         if not late:
             add("info", "Still within the normal time", f"{norm} It should be here by {when(by)}." if by else norm)
@@ -726,7 +724,9 @@ class Protector:
                               detail=f"Yes, but {len(slow)} of your transfers to {bank} are late too."))
             return "wait"
         due = start + timedelta(hours=max(exp.p90_h * 1.25, exp.p90_h + 1))
-        add("bad", "Should have arrived by now", f"{norm} Sent {when(f['sent_at'])}, so it was due by {when(due)}.")
+        add("bad", "Should have arrived by now", f"{norm} Sent {when(f['sent_at'])}, so it was due by {when(due)}. "
+                                                 f"A genuine transfer that fails is reversed to the sender within 24 "
+                                                 f"hours, so ask them for their bank statement, not a receipt.")
         steps.append(dict(title="Checked whether it's late", detail=f"Yes. {norm}"))
         return "not_found"
 
@@ -820,7 +820,7 @@ class Protector:
             if out["verdict"]["code"] == "stop":
                 out["actions"].insert(0, dict(title=f"You already paid {money(t['amount'])} to this account "
                                                     f"({t['txn_id']})",
-                                              detail=f"Call Harbor Bank's fraud team now. Open {t['txn_id']} in "
+                                              detail=f"Call GTBank's fraud team now. Open {t['txn_id']} in "
                                                      f"Investigate for a drafted recall request.", urgent=True))
             out["paid"] = [dict(txn_id=t["txn_id"], amount=t["amount"], created_at=t["created_at"]) for t in acted]
         return out
@@ -862,7 +862,7 @@ class Protector:
         # 2. Who really holds the new account?
         holder = s.name_check.get((new_bank, new_account))
         result = name_check(name, holder)
-        nc = f"Harbor Bank's name check: {new_bank} ···{new_account[-4:]} "
+        nc = f"NIBSS name enquiry: {new_bank} ···{new_account[-4:]} "
         stated = f" The email says the account name is “{account_name}”." if account_name else ""
         if result == "no_account":
             f.append(finding("stop", "The new account doesn't exist", nc + "has no such account."))

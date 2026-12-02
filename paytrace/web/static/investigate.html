@@ -19,7 +19,7 @@
       <div>
         <p class="eyebrow">Investigate</p>
         <h1 class="h1" style="margin-top:14px">Where's my money? <span class="muted-head">Ask the agent.</span></h1>
-        <p class="lede">Paste a transaction ID, a bank or gateway reference, an invoice, an amount or a name. The agent checks Harbor Bank, Gatewise and MoWallet, works out where the money is, and tells you what to do.</p>
+        <p class="lede">Paste a transaction ID, an NIP session ID, a Paystack or OPay reference, an invoice, an amount or a name. The agent checks GTBank, Paystack and OPay, works out where the money is, and tells you what to do.</p>
         <form id="f" class="search-form" autocomplete="off" style="margin-top:36px">
           <label class="field-label" for="q">What are you looking for?</label>
           <div class="search" style="margin-top:0">
@@ -38,7 +38,7 @@
         <ol class="numlist" style="margin-top:12px">
           <li><div><b>Reads your books</b><span>Who, how much, which invoice, and what your records say.</span></div></li>
           <li><div><b>Finds it at every provider</b><span>A self-taught matching model links it, even when the reference is mangled or missing.</span></div></li>
-          <li><div><b>Follows the money</b><span>Gateway payouts, returns and recalls, to where it is right now.</span></div></li>
+          <li><div><b>Follows the money</b><span>Paystack settlements, reversals and recalls, to where it is right now.</span></div></li>
           <li><div><b>Asks "is it really late?"</b><span>Compared with how long the same kind of payment usually takes.</span></div></li>
           <li><div><b>Explains why</b><span>The cause in plain English, plus double payments, wrong accounts and books that disagree.</span></div></li>
           <li><div><b>Tells you what to do</b><span>Next steps and a drafted letter to the bank, gateway or customer.</span></div></li>
@@ -74,7 +74,7 @@ const statusTag = (s) => {
   return `<span class="tag ${t}">${PT.esc(w)}</span>`;
 };
 const sysName = (sys) => (sys === 'books' ? 'Your books' : PT.RAIL[sys].name);
-const sysDot = (sys) => (sys === 'books' ? '<span class="rail-dot" style="background:var(--fg-3)">₮</span>' : PT.railDot(sys));
+const sysDot = (sys) => (sys === 'books' ? '<span class="rail-dot" style="background:var(--fg-3)">₦</span>' : PT.railDot(sys));
 const hours = (h) => (h == null ? '—' : h < 1 ? `${Math.max(1, Math.round(h * 60))} min` : h < 48 ? `${h < 10 ? h.toFixed(1) : Math.round(h)} h` : `${(h / 24).toFixed(1)} days`);
 let LETTER = null;
 

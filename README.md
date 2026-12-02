@@ -2,27 +2,38 @@
 
 [![tests](https://github.com/Mocdew/PayTrace/actions/workflows/tests.yml/badge.svg)](https://github.com/Mocdew/PayTrace/actions/workflows/tests.yml)
 
-**An AI agent for small businesses that finds out what happened to a payment.**
+**An AI agent for small Nigerian businesses that finds out what happened to a payment.**
 
-Paste a transaction ID and PayTrace traces it across the bank, the card gateway and the mobile money wallet. It
+Paste a transaction ID or an NIP session ID and PayTrace traces it across the shop's GTBank account, Paystack and
+OPay. It
 tells you where the money is right now, whether it's *actually* late, why it went wrong, and what to do, with the
 letter already drafted. It also checks *before* money moves: it stops you paying the same bill twice, catches fake
 "I've paid" receipts, and flags emails asking you to change a supplier's bank details.
 
-Everything runs on a simulated shop with six months of payment history. The agent is scored against a hidden answer
-key it never sees.
+Everything runs on a simulated shop with six months of payment history in naira. The agent is scored against a
+hidden answer key it never sees.
+
+> **About the names.** GTBank, Paystack, OPay, Access Bank, Zenith Bank, First Bank, UBA and Fidelity Bank are real
+> companies, used so the demo feels familiar to a Nigerian reader. PayTrace has no connection to any of them and no
+> access to their systems. Every transaction, customer, supplier, failed transfer, outage and receipt in the demo is
+> invented by the simulator and says nothing about how these companies actually perform.
 
 ![The agent's report for a card payment the gateway is holding](docs/screenshots/investigate.png)
 
 ## The problem
 
-A small online shop gets paid three ways: bank transfer, card (through a gateway like Stripe) and mobile money.
-When a customer says "I paid" and the money isn't there, or a supplier says they never got paid, the owner has to
-log in to three dashboards, each showing only part of the story, each with its own reference format.
+A small online shop in Lagos gets paid three ways: bank transfer (NIP), card (through Paystack) and OPay. When a
+customer says "I paid" and sends a screenshot, or a supplier says they never got the transfer, the owner has to log in
+to three dashboards, each showing only part of the story, each with its own reference format.
 
-- A bank transfer reference is whatever the customer typed, and the bank mangles it.
-- A card payment shows up as a gateway charge, then a daily payout batch, then a single line on the bank statement.
-- A transfer sent at 15:05 on a Friday before a holiday isn't late on Monday. It just looks late.
+- A bank transfer's narration is whatever the customer typed, and the bank cuts it short. Only the 30-digit NIP
+  session ID is reliable.
+- A card payment shows up as a Paystack transaction, then a next-business-day settlement batch, then a single line on
+  the GTBank statement.
+- NIP transfers land in seconds, so "debited but not credited" for an hour is a real problem. A card sale on Friday
+  night that settles on Monday (or Tuesday, after a public holiday) is not.
+- Fake "I've paid" receipts are common. A real one carries a session ID that starts with the sending bank's NIBSS
+  code and contains the transfer date and time.
 
 Working out *where the money is* and *whether to worry* takes the owner an hour, every time. PayTrace does it in
 a second and shows its working.
@@ -31,11 +42,12 @@ a second and shows its working.
 
 ### Investigate: "where's my money?"
 
-Type a transaction ID, a bank or gateway reference, an invoice number, an amount or a name. The agent:
+Type a transaction ID, an NIP session ID, a Paystack or OPay reference, an invoice number, a naira amount or a
+name. The agent:
 
 1. finds the payment in the shop's books
 2. finds it at the right provider with a **matching model**, even when the reference is mangled or missing
-3. follows the money through gateway payouts, returns and recalls
+3. follows the money through Paystack settlements, reversals and recalls
 4. shows **where the money is right now** on a money map
 5. compares how long it has taken with how long that kind of payment normally takes
 6. diagnoses the **cause** in plain English
@@ -58,10 +70,11 @@ the report. Either way the answer comes only from the agent's report, never from
   already paid, a payment for it is still on its way, it's a copy of another bill under a slightly different
   number (`UP02294-COPY`, `REMINDER UP02294`), or the bank's name check says the account belongs to someone else.
 - **Receipt checker.** Paste a customer's "I've paid" receipt. PayTrace checks it *could* be real (paid to your
-  account, a valid ID format for that bank, dates that add up), then looks for the money. It recognises **edited
+  account, a session ID that starts with the sending bank's NIBSS code, a date inside it that matches the receipt),
+  then looks for the money by session ID. It recognises **edited
   amounts**, **reused receipts**, **someone else's receipt**, **impossible receipts** and **reversed payments**.
 - **Bank-detail change.** For an email saying "we've changed our bank details", PayTrace checks for lookalike sender
-  addresses (`coastal-31` vs `coastal31`), who the bank says holds the new account, and pressure to rush.
+  addresses (`coastal-31` vs `coastal31`), who the NIBSS name enquiry says holds the new account, and pressure to rush.
 
 ![The Protect screen](docs/screenshots/protect.png)
 
@@ -83,11 +96,13 @@ flowchart LR
 ```
 
 **A realistic simulated world.** Real bank data isn't available for a project like this, so PayTrace builds its
-own: a shop with 300 customers, 40 suppliers and about 3,900 payments across three made-up providers (Harbor Bank,
-Gatewise, MoWallet). Each customer has habits (how they write references, whether their bank takes a fee) and each
-provider has its own rules (15:00 cut-off, weekends, holidays, slow banks). The simulator plants the problems a real
-shop sees: declines, stuck transfers, name-mismatch returns, chargebacks, double payments, fake receipts,
-bank-detail fraud and provider outages.
+own: a Nigerian shop with 300 customers, 40 suppliers and about 4,000 payments in naira, through GTBank, Paystack
+and OPay, with customers and suppliers at Access, Zenith, First Bank, UBA and Fidelity. Each customer has habits (how
+they write the narration, whether they take their NIP charge of ₦10.75, ₦26.88 or ₦53.75 out of what they send) and
+each provider has its own rules: NIP transfers 24/7 with real NIBSS response codes (51, 07, 57, 91, 97) and full
+reversals of failed transfers within 24 hours, Paystack's 1.5% + ₦100 fee and next-business-day settlement, Nigerian
+public holidays. The simulator plants the problems a real shop sees: declines, "debited but not credited" transfers,
+refused-and-reversed payments, chargebacks, double payments, fake receipts, bank-detail fraud and outages.
 
 **An answer key the agent never sees.** The simulator writes two databases: what the business can see "now", and
 what really happened, including the future. The agent and the app only open the first. The scorecards compare the
@@ -113,16 +128,16 @@ Scored against the hidden answer key (full reports: [Stage 2](reports/stage2_sco
 
 | Check | Result |
 |---|---|
-| Linked to the right provider record | **3,925 / 3,927 (99.9%)**, no wrong links |
+| Linked to the right provider record | **3,965 / 3,968 (99.9%)**, no wrong links |
 | "Where is the money right now?" | **99.9%** correct |
-| Cause of failed, returned or reversed payments | **159 / 159** |
-| Bill paid twice | 23 caught, 0 missed, 0 false alarms |
-| Paid to a fraudster's account | 3 caught, 0 missed, 0 false alarms |
-| Before you pay, replayed on every past supplier payment | **29 / 29 bad payments stopped**, 0 of 345 good ones wrongly stopped |
-| Fake receipts | **26 / 26 caught**; 19 / 19 real ones confirmed |
-| Fraudulent bank-detail emails | 11 / 12 called fraud, the 12th sent to a phone check, none let through |
+| Cause of failed, refused or reversed payments | **168 / 168** |
+| Bill paid twice | 13 caught, 0 missed, 0 false alarms |
+| Paid to a fraudster's account | 2 caught, 0 missed, 0 false alarms |
+| Before you pay, replayed on every past supplier payment | **17 / 17 bad payments stopped**, 0 of 310 good ones wrongly stopped |
+| Fake receipts | **25 / 26 caught**, the 26th told "not here yet" (its bank, UBA, has a simulated outage); none accepted. 19 / 19 real ones confirmed |
+| Fraudulent bank-detail emails | 10 / 11 called fraud, the 11th sent to a phone check, none let through |
 
-There are also 34 automated tests (`tests/`), which GitHub runs on every change. They check the scores above
+There are also 35 automated tests (`tests/`), which GitHub runs on every change. They check the scores above
 don't slip, that the agent can't see the answer key, that every demo case gets a full report, and that the chat
 falls back correctly when Claude fails.
 
@@ -130,13 +145,13 @@ falls back correctly when Claude fails.
 
 These numbers come from simulated data, built alongside the agent. Real data is messier, so expect lower scores.
 
-- **Data access is the hard part.** A real version needs read access to each business's bank account (open
-  banking), card gateway and mobile money wallet. That means a partnership or aggregator for every provider,
+- **Data access is the hard part.** A real version needs read access to each business's bank account (through
+  open banking, which Nigeria is still rolling out, or an aggregator such as Mono), Paystack and OPay. That means a partnership or aggregator for every provider,
   compliance work, and businesses willing to grant access to a new tool. This project simulates that layer.
 - **Real fraudsters adapt.** The receipt checker knows six simulated layouts. Real receipts come in many more, and
   photos of receipts would need an image model.
 - **Not built:** predicting delays before they happen, and spotting a provider outage from many payments stuck
-  at once. The demo has a live outage the agent doesn't flag as one yet.
+  at once. The demo has a live (simulated) UBA outage the agent doesn't flag as one yet.
 
 ## Run it
 
