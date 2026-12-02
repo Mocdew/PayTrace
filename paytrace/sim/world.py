@@ -35,6 +35,8 @@ BANK_SPEED = {
     "Lakeshore Bank": 1.6,
 }
 STAFF = ["alex", "jordan", "sam", "taylor"]
+HOME_ACCOUNT = "4410093317"          # Demo Shop's account at Harbor Bank
+WALLET_NUMBER = "+1-555-010-4400"    # Demo Shop's MoWallet merchant number
 
 # Formats each sending bank uses for the narration on an incoming transfer.
 NARRATION_FORMATS = {
@@ -83,6 +85,7 @@ def iso(dt: datetime | None) -> str | None:
 
 class WorldBuilder:
     def __init__(self, seed: int = 7, start: datetime = DEFAULT_START, now: datetime = DEFAULT_NOW):
+        self.seed = seed
         self.rng = random.Random(seed)
         self.start, self.now = start, now
         self.customers: list[Party] = []
@@ -104,6 +107,11 @@ class WorldBuilder:
         self.last_txn: str | None = None
         self.showcase: list[dict] = []
         self.forced_status: dict[str, str] = {}
+        # Incoming bank transfers: when the customer actually sent it and the reference they typed
+        # (needed to print their bank's receipt in Stage 3).
+        self.sent_at: dict[str, datetime] = {}
+        self.sent_ref: dict[str, str] = {}
+        self.protection = None
 
     # ------------------------------------------------------------------ helpers
     def _unique(self, make) -> str:
@@ -389,7 +397,9 @@ class WorldBuilder:
             scen = "short_paid" if scen == "normal" else scen
             cause = cause or f"sender_deducted_fee_{cust.habits['short_pay_fee']}"
         ref = self.bank_ref()
-        narration = self.bank_in_narration(cust.bank, cust.name, self.customer_ref(cust.habits["ref_style"], txn, inv, cust.name))
+        typed = self.customer_ref(cust.habits["ref_style"], txn, inv, cust.name)
+        narration = self.bank_in_narration(cust.bank, cust.name, typed)
+        self.sent_at[txn], self.sent_ref[txn] = send_at, typed
         self.bank.append(dict(bank_ref=ref, kind="transfer_in", direction="in", amount=paid, currency=CURRENCY,
                               counterparty_name=cust.name.upper()[:20], counterparty_bank=cust.bank,
                               counterparty_account=cust.account, narration=narration, created_at=arrive,
@@ -788,6 +798,11 @@ class WorldBuilder:
         self.gen_outgoing()
         self.plant_showcase()
         self.build_payouts()
+        # Stage 3 material uses its own random generator, so everything above stays exactly the same.
+        from .protection import ProtectionPlanter
+        main_rng, self.rng = self.rng, random.Random(self.seed * 7919 + 3)
+        self.protection = ProtectionPlanter(self).run()
+        self.rng = main_rng
         self.settle_internal_status()
         return self
 
@@ -806,22 +821,26 @@ class WorldBuilder:
         visible.executemany("INSERT INTO meta VALUES (?, ?)", [
             ("now", iso(now)), ("business_name", "Demo Shop"), ("currency", CURRENCY), ("home_bank", HOME_BANK),
             ("gateway", "Gatewise"), ("wallet", "MoWallet"), ("history_start", iso(self.start)),
+            ("home_account", HOME_ACCOUNT), ("wallet_number", WALLET_NUMBER),
         ])
         visible.executemany(
             "INSERT INTO counterparties VALUES (:id, :name, :kind, :email, :phone, :bank_name, :account_no, :created_at)",
             [dict(id=p.id, name=p.name, kind=p.kind, email=p.email, phone=p.phone, bank_name=p.bank,
                   account_no=p.account, created_at=iso(p.created_at)) for p in self.customers + self.suppliers])
         visible.executemany(
-            "INSERT INTO invoices VALUES (:id, :kind, :counterparty_id, :amount, :currency, :issued_at, :due_at, :status)",
-            [dict(i, issued_at=iso(i["issued_at"]), due_at=iso(i["due_at"])) for i in self.invoices if i["issued_at"] <= now])
+            "INSERT INTO invoices VALUES (:id, :kind, :counterparty_id, :amount, :currency, :issued_at, :due_at, :status,"
+            " :supplier_ref)",
+            [dict(i, issued_at=iso(i["issued_at"]), due_at=iso(i["due_at"]), supplier_ref=i.get("supplier_ref"))
+             for i in self.invoices if i["issued_at"] <= now])
         visible.executemany(
             "INSERT INTO ledger_payments VALUES (:txn_id, :direction, :counterparty_id, :invoice_id, :amount, :currency,"
             " :rail, :dest_bank, :dest_account, :created_at, :created_by, :internal_status, :note)",
             [dict(r, created_at=iso(r["created_at"])) for r in self.ledger])
         visible.executemany(
             "INSERT INTO bank_transactions VALUES (:bank_ref, :kind, :direction, :amount, :currency, :counterparty_name,"
-            " :counterparty_bank, :counterparty_account, :narration, :created_at, :booked_at, :status, :related_ref)",
-            [dict(b, created_at=iso(b["created_at"]),
+            " :counterparty_bank, :counterparty_account, :narration, :created_at, :booked_at, :status, :related_ref,"
+            " :sender_ref)",
+            [dict(b, created_at=iso(b["created_at"]), sender_ref=b.get("sender_ref"),
                   booked_at=iso(b["booked_at"]) if b["booked_at"] and b["booked_at"] <= now else None,
                   status=status_of("bank", b["bank_ref"], "pending"))
              for b in self.bank if b["created_at"] <= now])
@@ -846,6 +865,8 @@ class WorldBuilder:
             "INSERT INTO status_events (system, system_ref, at, stage, code, message)"
             " VALUES (:system, :system_ref, :at, :stage, :code, :message)",
             [dict(e, at=iso(e["at"])) for e in visible_events])
+        if self.protection:
+            self.protection.write(visible, truth)
         visible.commit()
 
         truth.executemany(

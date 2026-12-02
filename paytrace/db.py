@@ -42,7 +42,8 @@ CREATE TABLE invoices (
     currency TEXT NOT NULL,
     issued_at TEXT NOT NULL,
     due_at TEXT,
-    status TEXT NOT NULL             -- open | paid  (as the business believes)
+    status TEXT NOT NULL,            -- open | paid  (as the business believes)
+    supplier_ref TEXT                -- the supplier's own invoice number (bills only)
 );
 
 -- The business's own payment records. internal_status is often stale.
@@ -76,7 +77,8 @@ CREATE TABLE bank_transactions (
     created_at TEXT NOT NULL,
     booked_at TEXT,                  -- when money actually moved (NULL = not yet)
     status TEXT NOT NULL,
-    related_ref TEXT                 -- e.g. a return points at the original transfer
+    related_ref TEXT,                -- e.g. a return points at the original transfer
+    sender_ref TEXT                  -- incoming transfers: the sending bank's own transaction ID
 );
 
 -- Gatewise: card payment gateway.
@@ -130,6 +132,39 @@ CREATE TABLE status_events (
     message TEXT
 );
 
+-- Stage 3: proofs of payment customers sent ("I've paid" receipts), pasted in as text.
+CREATE TABLE receipts (
+    id TEXT PRIMARY KEY,             -- RCP-nnnn
+    received_at TEXT NOT NULL,
+    customer_id TEXT,                -- who sent it
+    invoice_id TEXT,                 -- the order it is meant to pay
+    channel TEXT,                    -- bank | wallet
+    text TEXT NOT NULL
+);
+
+-- Stage 3: emails asking to change a supplier's bank details.
+CREATE TABLE change_requests (
+    id TEXT PRIMARY KEY,             -- CHG-nnn
+    received_at TEXT NOT NULL,
+    supplier_id TEXT NOT NULL,       -- the supplier the email claims to be from
+    from_name TEXT,
+    from_email TEXT,
+    subject TEXT,
+    body TEXT,
+    new_bank TEXT,
+    new_account TEXT,
+    account_name TEXT,               -- the account name the email gives
+    status TEXT NOT NULL             -- new | acted_on
+);
+
+-- Stage 3: Harbor Bank's name-check service (who really holds an account), one lookup at a time.
+CREATE TABLE name_check (
+    bank TEXT NOT NULL,
+    account_no TEXT NOT NULL,
+    holder_name TEXT NOT NULL,
+    PRIMARY KEY (bank, account_no)
+);
+
 CREATE INDEX ix_events_ref ON status_events(system, system_ref);
 CREATE INDEX ix_ledger_cp ON ledger_payments(counterparty_id);
 CREATE INDEX ix_bank_booked ON bank_transactions(booked_at);
@@ -161,6 +196,26 @@ CREATE TABLE truth_outages (
 
 CREATE TABLE truth_showcase (         -- hand-picked demo cases
     txn_id TEXT PRIMARY KEY, title TEXT, story TEXT
+);
+
+CREATE TABLE truth_bills (            -- bills that are copies, or look like copies but aren't
+    bill_id TEXT PRIMARY KEY, kind TEXT, copy_of TEXT, note TEXT
+);
+
+CREATE TABLE truth_receipts (
+    receipt_id TEXT PRIMARY KEY,
+    kind TEXT,                       -- genuine | genuine_short | in_transit | fabricated | edited_amount | ...
+    expect TEXT,                     -- real | wait | fake  (what a good checker should say)
+    txn_id TEXT,
+    note TEXT
+);
+
+CREATE TABLE truth_change_requests (
+    request_id TEXT PRIMARY KEY, kind TEXT, tactic TEXT   -- kind: fraud | legit
+);
+
+CREATE TABLE truth_protect_showcase (
+    feature TEXT, ref TEXT, title TEXT, story TEXT, answer TEXT
 );
 
 CREATE TABLE truth_habits (

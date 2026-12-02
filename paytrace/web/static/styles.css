@@ -31,7 +31,7 @@ body {
   font-size: 16px; line-height: 1.5; -webkit-font-smoothing: antialiased;
 }
 a { color: inherit; text-decoration: none; }
-button, input { font: inherit; color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
 img, svg { display: block; }
 .mono { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
 [data-i] svg { width: 16px; height: 16px; }
@@ -450,3 +450,79 @@ dialog.letter pre { margin: 0; padding: 20px 24px; max-height: 52vh; overflow: a
   .nav::-webkit-scrollbar { display: none; }
   .mnode .tag { letter-spacing: .02em; padding: 0 5px; }
 }
+
+/* ---------- protect ---------- */
+.watch { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 40px; }
+.wcard {
+  text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: 20px; padding: 22px 24px;
+  cursor: pointer; display: flex; flex-direction: column; gap: 4px; transition: border-color .15s, transform .15s;
+}
+.wcard:hover { border-color: var(--line-strong); transform: translateY(-2px); }
+.wcard .wnum { font-size: 40px; font-weight: 600; letter-spacing: -.045em; line-height: 1.05; margin-top: 10px; }
+.wcard .wlbl { font-size: 14px; color: var(--fg-2); }
+.wcard ul { list-style: none; padding: 14px 0 0; margin: 12px 0 0; border-top: 1px solid var(--line); display: grid; gap: 7px; }
+.wcard li { display: flex; gap: 8px; align-items: center; font-size: 13.5px; color: var(--fg-2); }
+.wcard li b { font-weight: 600; color: var(--fg); min-width: 22px; }
+.wcard li .pip { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--tone); }
+@media (max-width: 960px) { .watch { grid-template-columns: 1fr; } }
+.strip {
+  margin-top: 16px; padding: 14px 18px; border-radius: 14px; display: flex; gap: 12px; align-items: flex-start;
+  border: 1px solid color-mix(in srgb, var(--danger) 38%, transparent); background: color-mix(in srgb, var(--danger) 7%, transparent);
+  font-size: 14px; color: var(--fg-2);
+}
+.strip svg { width: 17px; height: 17px; color: var(--danger); flex: none; margin-top: 2px; }
+.strip b { color: var(--fg); font-weight: 600; }
+.strip a { color: var(--accent-text); }
+
+.tabs { display: flex; gap: 26px; border-bottom: 1px solid var(--line); margin: 8px 0 28px; overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tabs button {
+  background: none; border: 0; border-bottom: 2px solid transparent; padding: 14px 0; font-size: 15.5px; font-weight: 500;
+  color: var(--fg-3); cursor: pointer; white-space: nowrap; display: inline-flex; gap: 8px; align-items: center;
+}
+.tabs button:hover { color: var(--fg); }
+.tabs button[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--accent); }
+.tabs .count { font: 500 11px/1 "Geist Mono", monospace; padding: 3px 6px; border-radius: 5px; background: var(--raised); color: var(--fg-2); }
+@media (max-width: 560px) { .tabs { gap: 12px; } .tabs button { font-size: 13.5px; } .tabs .count { display: none; } }
+.pgrid[hidden] { display: none; }
+.pgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 960px) { .pgrid { grid-template-columns: 1fr; } }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 14px; margin-top: 18px; }
+.form-grid .full { grid-column: 1 / -1; }
+.form-grid .field-label { margin-bottom: 8px; font-size: 13.5px; }
+@media (max-width: 520px) { .form-grid { grid-template-columns: 1fr; } }
+.input.sm { height: 46px; }
+select.input {
+  appearance: none; -webkit-appearance: none; cursor: pointer; padding-right: 36px; font-family: Geist, ui-sans-serif, system-ui, sans-serif; letter-spacing: 0;
+  background-image: linear-gradient(45deg, transparent 50%, var(--fg-3) 50%), linear-gradient(135deg, var(--fg-3) 50%, transparent 50%);
+  background-position: calc(100% - 19px) 50%, calc(100% - 14px) 50%; background-size: 5px 5px; background-repeat: no-repeat;
+}
+textarea.input { height: auto; min-height: 236px; padding: 12px 14px; line-height: 1.55; resize: vertical; font-size: 13px; }
+.or { display: flex; align-items: center; gap: 12px; margin: 26px 0 0; font: 500 11px "Geist Mono", monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--fg-3); }
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.inbox { max-height: 600px; overflow: auto; margin: 10px -12px 0; padding: 0 12px; }
+.inbox .rrow { grid-template-columns: 96px 1fr auto; }
+.paper {
+  white-space: pre-wrap; font: 12.5px/1.65 "Geist Mono", ui-monospace, monospace; background: var(--surface-2);
+  border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin: 14px 0 0; color: var(--fg-2); overflow: auto; max-height: 420px;
+}
+.versus { display: grid; grid-template-columns: 120px 1fr 1fr; margin-top: 14px; font-size: 14px; }
+.versus > div { padding: 10px 12px 10px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.versus .h { font: 500 10.5px "Geist Mono", monospace; letter-spacing: .12em; text-transform: uppercase; color: var(--fg-3); border-top: 0; }
+.versus .k { font: 500 10.5px/20px "Geist Mono", monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--fg-3); }
+.versus .diff { color: var(--danger); }
+.form-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 18px; }
+
+/* ---------- chat with the agent ---------- */
+.chat-log { display: grid; gap: 10px; margin-top: 14px; }
+.chat-log:empty { display: none; }
+.msg { max-width: 88%; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); font-size: 14.5px; line-height: 1.55; }
+.msg-body { white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg.user { justify-self: end; background: var(--accent-soft); border-color: var(--accent-line); color: var(--fg); }
+.msg.agent { justify-self: start; background: color-mix(in srgb, var(--fg) 4%, transparent); color: var(--fg); }
+.msg.agent.pending { color: var(--fg-3); }
+.msg.error { border-color: var(--danger); color: var(--danger); }
+.msg-src { margin-top: 8px; color: var(--fg-3); }
+#chat .search { margin-top: 14px; }
+#chat .search .input { height: 48px; }
+#chat .search .btn { height: 48px; }

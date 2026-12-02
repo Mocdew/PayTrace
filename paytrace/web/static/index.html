@@ -234,28 +234,30 @@
 
         <article class="jstep split top reveal" id="protect">
           <div>
-            <p class="eyebrow">05 · Protect <span class="tag info" style="margin-left:8px">Stage 3</span></p>
+            <p class="eyebrow">05 · Protect <span class="tag ok" style="margin-left:8px">Live</span></p>
             <h2 class="h2" style="margin-top:14px">Stop the mistake <span class="muted-head">before the money moves.</span></h2>
-            <p class="lede" style="font-size:17px">The guard checks every new payment against what's already in flight: the same bill paid twice, bank details that changed by email, a receipt that doesn't match anything.</p>
+            <p class="lede" style="font-size:17px">Three checks to run before money moves: before you pay a bill, before you ship on a customer's "I've paid", and before you change a supplier's bank details because an email asked you to.</p>
             <ul class="feature-bullets">
-              <li><span class="fi" data-i="copy"></span><span>Double-payment guard.</span></li>
-              <li><span class="fi" data-i="shield"></span><span>Fake "I've paid" receipt checker.</span></li>
-              <li><span class="fi" data-i="alert"></span><span>Wrong-recipient and impostor alert.</span></li>
+              <li><span class="fi" data-i="copy"></span><span>Before you pay: already paid, on its way, or a copy under a new number.</span></li>
+              <li><span class="fi" data-i="shield"></span><span>Receipt checker: real, on its way, edited, reused or made up.</span></li>
+              <li><span class="fi" data-i="alert"></span><span>Bank-detail change: lookalike addresses and the bank's name check.</span></li>
             </ul>
           </div>
           <div class="card">
-            <p class="eyebrow dim">Preview · example wording</p>
+            <p class="eyebrow dim">Before you pay · BILL-5383</p>
+            <p class="question">Should you pay $3,150.00 to Iron Studio Inc?</p>
             <div style="display:flex;gap:12px;align-items:flex-start;margin-top:12px">
-              <span class="i-warn" data-i="alert" style="width:20px;margin-top:3px"></span>
+              <span class="i-danger" data-i="alert" style="width:20px;margin-top:3px"></span>
               <div>
-                <b style="font-weight:600;font-size:17px">You may be paying this bill twice</b>
-                <p class="body-2" style="margin:6px 0 0">BILL-5383 to Iron Studio Inc, $3,150.00, is already on its way as TXN111699 (sent 30 Nov).</p>
+                <b style="font-weight:600;font-size:17px">Don't pay - already paid twice</b>
+                <p class="body-2" style="margin:6px 0 0">Sam's payment on 30 Nov ran late, so Alex sent it again. The second one hasn't arrived yet: ask Harbor Bank to stop it now.</p>
               </div>
             </div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px">
-              <div style="border:1px solid var(--line-strong);border-radius:12px;padding:12px"><div class="small mono">TXN111699</div><b style="font-weight:500">$3,150.00</b><div class="small">30 Nov · sam</div></div>
-              <div style="border:1px solid color-mix(in srgb,var(--warn) 50%,transparent);border-radius:12px;padding:12px"><div class="small mono">TXN111702</div><b style="font-weight:500">$3,150.00</b><div class="small">1 Dec · alex, "resent"</div></div>
+              <div style="border:1px solid var(--line-strong);border-radius:12px;padding:12px"><div class="small mono">TXN111699</div><b style="font-weight:500">$3,150.00</b><div class="small">30 Nov · sam · running late</div></div>
+              <div style="border:1px solid color-mix(in srgb,var(--warn) 50%,transparent);border-radius:12px;padding:12px"><div class="small mono">TXN111702</div><b style="font-weight:500">$3,150.00</b><div class="small">1 Dec · alex · stop this one</div></div>
             </div>
+            <a class="link-accent" href="/protect?tab=pay&id=BILL-5383" style="margin-top:16px">Open the Protect screen <span data-i="arrow"></span></a>
           </div>
         </article>
       </div>

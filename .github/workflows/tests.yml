@@ -1,0 +1,25 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt -r requirements-dev.txt
+      - name: Build the simulated world
+        run: python scripts/build_world.py > /dev/null
+      - name: Run the tests
+        run: python -m pytest -q
+      - name: Scorecards
+        run: |
+          python scripts/evaluate.py > /dev/null
+          python scripts/evaluate_protection.py > /dev/null
+          git diff --exit-code reports/ || (echo "::warning::Scorecards changed - commit the new reports/ files"; exit 0)
