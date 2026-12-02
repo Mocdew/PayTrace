@@ -15,7 +15,7 @@ from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from paytrace import db
+from paytrace import ask, db
 from paytrace.agent import Investigator
 from paytrace.cases import CaseStore, to_json
 from paytrace.protect import Protector
@@ -62,7 +62,7 @@ def _json(obj) -> Response:
 @app.get("/api/meta")
 def get_meta() -> dict:
     with _conn(db.VISIBLE_DB) as conn:
-        return tr.meta(conn)
+        return {**tr.meta(conn), "claude": ask.claude_available()}
 
 
 @app.get("/api/cases")
@@ -96,6 +96,26 @@ def get_history(case_id: int):
     if not case:
         raise HTTPException(404, "No saved investigation with that number.")
     return _json(case)
+
+
+class Turn(BaseModel):
+    role: str
+    content: str = Field(max_length=8000)
+
+
+class Question(BaseModel):
+    txn_id: str = Field(max_length=40)
+    question: str = Field(min_length=1, max_length=1000)
+    history: list[Turn] = Field(default_factory=list, max_length=20)
+
+
+@app.post("/api/ask")
+def ask_agent(q: Question):
+    """Chat about one payment. Claude answers if an API key is set; otherwise the offline helper does."""
+    txn_id = q.txn_id.strip().upper()
+    if txn_id not in agent().store.ledger:
+        raise HTTPException(404, f"No payment {q.txn_id} in your books.")
+    return _json(ask.answer(agent().report(txn_id), q.question, [t.model_dump() for t in q.history]))
 
 
 # ------------------------------------------------------------------ Stage 3: protect

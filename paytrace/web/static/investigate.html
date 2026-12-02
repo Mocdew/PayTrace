@@ -241,6 +241,18 @@ function render(r, saved) {
             <span class="small">To ${PT.esc(r.letter.to)}. Nothing is sent: copy it into your email.</span></div>` : ''}
         </div>
 
+        <div class="card" id="chat">
+          <div class="card-head"><b class="h3">Ask about this payment</b><span class="tag ${META.claude ? 'gold' : ''}" id="chat-mode">${META.claude ? 'Claude' : 'Offline helper'}</span></div>
+          <p class="small" style="margin-top:4px">${META.claude ? 'Claude answers from the report above, and only from it.' : 'Answers come straight from the report above. Set an Anthropic API key to have Claude answer instead.'}</p>
+          <div class="chat-log" id="chat-log"></div>
+          <div class="quick" id="chat-quick" style="margin-top:12px">${['Where is the money now?', 'Why did this happen?', 'Is it late?', 'What should I do?', 'Write the letter for me']
+            .map((s) => `<button type="button" data-ask="${PT.esc(s)}">${PT.esc(s)}</button>`).join('')}</div>
+          <form class="search" id="chat-form" autocomplete="off" style="margin-top:14px">
+            <input class="input" id="chat-q" maxlength="1000" placeholder="Ask anything about ${PT.esc(p.txn_id)}…" aria-label="Your question">
+            <button class="btn btn-light" type="submit">Ask <span data-i="arrow"></span></button>
+          </form>
+        </div>
+
         ${why ? `<div class="card"><b class="h3">Why</b><div class="why" style="margin-top:16px">${why}</div></div>` : ''}
 
         ${r.related.length ? `<div class="card">
@@ -269,6 +281,50 @@ function render(r, saved) {
     </div>`;
   const ob = document.getElementById('open-letter');
   if (ob) ob.addEventListener('click', openLetter);
+  CHAT = { txn: r.txn_id, history: [] };
+  hydrateIcons(document.getElementById('chat'));
+  document.getElementById('chat-form').addEventListener('submit', (e) => { e.preventDefault(); askAgent(document.getElementById('chat-q').value); });
+  document.getElementById('chat-quick').addEventListener('click', (e) => { const b = e.target.closest('[data-ask]'); if (b) askAgent(b.dataset.ask); });
+}
+
+/* ---------- chat ---------- */
+
+let META = { claude: false };
+let CHAT = null;
+
+function bubble(role, text, extra = '') {
+  const log = document.getElementById('chat-log');
+  const el = document.createElement('div');
+  el.className = `msg ${role}`;
+  el.innerHTML = `<div class="msg-body"></div>${extra}`;
+  el.querySelector('.msg-body').textContent = text;
+  log.appendChild(el);
+  el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  return el;
+}
+
+async function askAgent(raw) {
+  const q = (raw || '').trim();
+  const input = document.getElementById('chat-q');
+  if (!q || !CHAT || input.disabled) return;
+  input.value = '';
+  input.disabled = true;
+  bubble('user', q);
+  const wait = bubble('agent', 'Thinking…');
+  wait.classList.add('pending');
+  try {
+    const d = await PT.api('/api/ask', { txn_id: CHAT.txn, question: q, history: CHAT.history });
+    wait.remove();
+    const src = d.source === 'claude' ? 'Claude' : 'Offline helper';
+    bubble('agent', d.answer, `<div class="msg-src small">${src}${d.note ? ' · ' + PT.esc(d.note) : ''}</div>`);
+    CHAT.history.push({ role: 'user', content: q }, { role: 'assistant', content: d.answer });
+  } catch (e) {
+    wait.remove();
+    bubble('agent error', e.message);
+  } finally {
+    input.disabled = false;
+    input.focus();
+  }
 }
 
 function renderResults(res) {
@@ -364,8 +420,10 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('#quick button').forEach((b) => b.addEventListener('click', () => run(b.dataset.id)));
   }).catch(() => {});
   const params = new URLSearchParams(location.search);
-  if (params.get('case')) openCase(params.get('case'));
-  else if (params.get('id') || params.get('q')) run(params.get('id') || params.get('q'));
+  PT.api('/api/meta').then((m) => { META = m; }).catch(() => {}).finally(() => {
+    if (params.get('case')) openCase(params.get('case'));
+    else if (params.get('id') || params.get('q')) run(params.get('id') || params.get('q'));
+  });
 });
 </script>
 </body>

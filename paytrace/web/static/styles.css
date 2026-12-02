@@ -512,3 +512,17 @@ textarea.input { height: auto; min-height: 236px; padding: 12px 14px; line-heigh
 .versus .k { font: 500 10.5px/20px "Geist Mono", monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--fg-3); }
 .versus .diff { color: var(--danger); }
 .form-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 18px; }
+
+/* ---------- chat with the agent ---------- */
+.chat-log { display: grid; gap: 10px; margin-top: 14px; }
+.chat-log:empty { display: none; }
+.msg { max-width: 88%; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); font-size: 14.5px; line-height: 1.55; }
+.msg-body { white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg.user { justify-self: end; background: var(--accent-soft); border-color: var(--accent-line); color: var(--fg); }
+.msg.agent { justify-self: start; background: color-mix(in srgb, var(--fg) 4%, transparent); color: var(--fg); }
+.msg.agent.pending { color: var(--fg-3); }
+.msg.error { border-color: var(--danger); color: var(--danger); }
+.msg-src { margin-top: 8px; color: var(--fg-3); }
+#chat .search { margin-top: 14px; }
+#chat .search .input { height: 48px; }
+#chat .search .btn { height: 48px; }
