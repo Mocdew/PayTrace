@@ -97,11 +97,38 @@ one looks normal on its own, and spotting them is the Stage 4 outage detector's 
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/python scripts/build_world.py          # builds data/ and prints a summary
-.venv/bin/python scripts/run_app.py              # then open http://127.0.0.1:8000
+.venv/bin/python scripts/serve.py                # then open http://127.0.0.1:8000
 .venv/bin/python scripts/evaluate.py             # scorecard vs the answer key
 ```
 
 Use `--seed N` for a different random world.
+
+## The web app (UI preview)
+
+```bash
+.venv/bin/python scripts/serve.py                # then open http://127.0.0.1:8000
+```
+
+Three screens, styled after the [Bearer](https://bearer-near.vercel.app/) site (dark by default, light mode toggle,
+gold accent, Geist fonts):
+
+- **Home**: what PayTrace does, with real examples from the demo data.
+- **Investigate**: paste a transaction ID (or just the number). It shows your books and what Harbor Bank, Gatewise
+  and MoWallet each have on the payment, how each record was matched, and one combined timeline. The verdict box
+  is a placeholder until the agent arrives in Stage 2.
+- **Demo cases**: the 15 showcase cases as cards; click one to investigate it.
+
+How records are matched (no agent yet, just lookup):
+
+| Tag | Meaning |
+|---|---|
+| Reference | The transaction ID appears in the bank narration, the gateway order number or the wallet message. |
+| Likely | No reference, but the amount, name or phone, and date fit. Treat with care. |
+| Linked | Joined to a match: a gateway payout and its bank credit, or a return/recall of a transfer. |
+
+The app opens the databases read-only. Traces only use `data/paytrace.db`; the Demo cases page reads each case's
+title and story (never its outcome) from the answer-key file. Fonts load from Google Fonts and fall back to system
+fonts offline.
 
 ## Project layout
 
@@ -115,14 +142,17 @@ paytrace/
   knowledge.py       status codes explained in plain English
   agent.py           the investigator agent
   cases.py           case history
-  web/               FastAPI app + single-page UI (static/)
+  web/
+    server.py        FastAPI app: JSON API + pages
+    trace.py         finds a payment's records in every system
+    static/          HTML, CSS and JS for the screens
   sim/
     world.py         the payment-world simulator
     calendar.py      business days, holidays, cut-off
     names.py         made-up names
 scripts/
   build_world.py     generate the world + summary + DEMO_CASES.md
-  run_app.py         start the web app
+  serve.py           start the web app
   evaluate.py        score the agent against the answer key
 reports/             scorecards
 data/                generated databases (rebuildable)

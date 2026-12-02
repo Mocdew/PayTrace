@@ -1,60 +1,307 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PayTrace - Where's my money?</title>
-  <link rel="stylesheet" href="/static/app.css">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230f766e'/><path d='M9 17l5 5 9-11' stroke='white' stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PayTrace · Where's my money?</title>
+<meta name="description" content="Trace any payment across your bank, card gateway and mobile money wallet.">
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/styles.css">
+<script>try{var t=localStorage.getItem('pt-theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<script src="/static/app.js" defer></script>
 </head>
 <body>
-  <aside class="sidebar">
-    <div class="brand">
-      <div class="logo">
-        <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8"/><path d="M9 17l5 5 9-11"/></svg>
-      </div>
+<main id="main">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="wrap split">
       <div>
-        <div class="brand-name">PayTrace</div>
-        <div class="brand-sub" id="business">Demo Shop</div>
+        <span class="chip-row"><span class="chip-gold">One ID</span>Harbor Bank, Gatewise and MoWallet</span>
+        <h1 class="display" style="margin-top:26px">Find any payment. <span class="muted-head">Know where the money is right now.</span></h1>
+        <p class="lede">Paste a transaction ID and PayTrace looks it up in your bank, your card gateway and your mobile money wallet at once. You see every record and every step on one line, even when nobody wrote the reference properly.</p>
+        <div class="cta-row">
+          <a class="btn btn-gold" href="/investigate">Trace a payment <span data-i="arrow"></span></a>
+          <a class="btn btn-dark" href="/cases">See demo cases</a>
+        </div>
+        <a class="btn btn-ghost" href="#real" style="margin-top:14px"><span data-i="shield"></span>What's real here</a>
+        <p class="small" style="margin-top:44px;max-width:34em">Under the hood: your books plus each provider's own records, matched by reference where there is one, and by amount, name and date where there isn't. Every match says which.</p>
       </div>
-    </div>
-    <nav>
-      <a href="#/" data-nav="investigate" class="nav-item">
-        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Investigate</a>
-      <a href="#/cases" data-nav="cases" class="nav-item">
-        <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Case history</a>
-      <div class="nav-section">Coming next</div>
-      <span class="nav-item disabled"><svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6z"/><path d="M9 12h6M9 16h4"/></svg>Receipt checker<em>Stage 3</em></span>
-      <span class="nav-item disabled"><svg viewBox="0 0 24 24"><path d="M3 7h18v10H3z"/><circle cx="12" cy="12" r="2.5"/></svg>Pay a supplier<em>Stage 3</em></span>
-      <span class="nav-item disabled"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 12l5-3"/></svg>Radar<em>Stage 4</em></span>
-      <span class="nav-item disabled"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M9 8h6M9 12h6"/></svg>Books<em>Stage 5</em></span>
-    </nav>
-    <div class="sidebar-foot">
-      <div class="now-label">Simulated “now”</div>
-      <div class="now" id="now">-</div>
-      <div class="foot-note">Offline AI agent · demo data</div>
-    </div>
-  </aside>
 
-  <main id="main"></main>
+      <div class="hero-stage" aria-label="Example: a card payment traced across systems">
+        <div class="float toast">
+          <span class="ti" data-i="clock"></span>
+          <div>
+            <div style="font-weight:500;font-size:14px">Payout held by Gatewise</div>
+            <div class="small">Risk review since 27 Nov, 17:35. Not in your bank yet.</div>
+          </div>
+        </div>
 
-  <div class="modal" id="modal" hidden>
-    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-      <div class="modal-head">
-        <h3 id="modal-title">Drafted letter</h3>
-        <button class="icon-btn" data-close aria-label="Close">×</button>
-      </div>
-      <div class="modal-body" id="modal-body"></div>
-      <div class="modal-foot">
-        <span class="muted small">Review it before sending - PayTrace never sends anything on its own.</span>
-        <div>
-          <button class="btn ghost" data-close>Close</button>
-          <button class="btn" id="copy-letter">Copy text</button>
+        <div class="pcard gold pc-a">
+          <div class="pc-top"><span class="pc-brand">PAYTRACE</span><span class="coin">P</span></div>
+          <div class="pc-title">Metro Traders LLC</div>
+          <div class="pc-ref">TXN111696 · BANK · OUT</div>
+          <div class="pc-foot">
+            <div class="rails"><span class="rail-dot b">B</span></div>
+            <div><div class="pc-lbl">Sent 23 Nov</div><div class="pc-amt">$2,380.00</div></div>
+          </div>
+        </div>
+
+        <div class="pcard pc-b">
+          <div class="pc-top"><span class="pc-brand">PAYTRACE</span><span class="coin">P</span></div>
+          <div class="pc-title">Ivan Silva</div>
+          <div class="pc-ref">TXN111728 · CARD · IN</div>
+          <div class="pc-foot">
+            <div class="rails"><span class="rail-dot g">G</span><span class="rail-dot b">B</span></div>
+            <div><div class="pc-lbl">Charged 27 Nov</div><div class="pc-amt">$1,299.00</div></div>
+          </div>
+        </div>
+
+        <div class="float panel">
+          <div style="display:flex;align-items:center;gap:12px">
+            <span class="coin" style="width:32px;height:32px">P</span>
+            <div><div style="font-weight:600;font-size:15px">Traced</div><div class="small mono">TXN111728</div></div>
+          </div>
+          <ul class="checks" style="margin-top:12px">
+            <li><span class="i-ok" data-i="check"></span>Charged on the customer's card</li>
+            <li><span class="i-ok" data-i="check"></span>Captured by Gatewise</li>
+            <li><span class="i-warn" data-i="alert"></span>Payout held for review</li>
+          </ul>
         </div>
       </div>
     </div>
-  </div>
 
-  <script src="/static/app.js"></script>
+    <div class="wrap">
+      <p class="small" style="margin-top:64px">One payment, three systems, three ways of naming it.</p>
+      <div class="systems">
+        <div class="sys reveal">
+          <div class="sys-head"><span class="rail-dot b">B</span><div><b>Harbor Bank</b><div class="small">Your business account</div></div></div>
+          <code>HB4950990174 · "PMT TXN111696 METRO T"</code>
+        </div>
+        <div class="sys reveal">
+          <div class="sys-head"><span class="rail-dot g">G</span><div><b>Gatewise</b><div class="small">Card gateway, daily payouts</div></div></div>
+          <code>ch_158b809f411731 → po_…</code>
+        </div>
+        <div class="sys reveal">
+          <div class="sys-head"><span class="rail-dot w">M</span><div><b>MoWallet</b><div class="small">Mobile money</div></div></div>
+          <code>MW698587431 · message "TXN11"</code>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW A TRACE RUNS -->
+  <section class="band">
+    <div class="wrap split">
+      <div class="reveal">
+        <p class="eyebrow">One line, every system</p>
+        <h2 class="h2" style="margin-top:14px">Each system sees part of the story. <span class="muted-head">PayTrace puts it on one line.</span></h2>
+        <p class="lede" style="font-size:17px">Your books say the payment is done. The bank says it left. Nobody tells you it bounced. PayTrace lines up every step from every provider, in order, so the gap shows.</p>
+        <ul class="feature-bullets">
+          <li><span class="fi" data-i="book"></span><span>Starts from your own books: who, how much, which invoice, who sent it.</span></li>
+          <li><span class="fi" data-i="link"></span><span>Follows links between records: card charge to payout to bank credit, transfer to return.</span></li>
+          <li><span class="fi" data-i="search"></span><span>Says how each record was found: by reference, or a likely match by amount, name and date.</span></li>
+        </ul>
+        <div class="cta-row">
+          <a class="btn btn-gold" href="/investigate?id=TXN111723">Trace this one <span data-i="arrow"></span></a>
+          <a class="btn btn-ghost" href="/investigate">Try your own</a>
+        </div>
+      </div>
+
+      <div class="card reveal">
+        <p class="eyebrow dim">TXN111723 · Maple Foods &amp; Co · $975.00</p>
+        <ol class="steps">
+          <li><span class="si i-ok" data-i="check"></span><div><b>Recorded in your books</b><span>Bill paid, marked completed.</span></div><time>24 Nov 10:30</time></li>
+          <li><span class="si i-ok" data-i="check"></span><div><b>Sent by Harbor Bank</b><span>Debited and sent to Lakeshore Bank.</span></div><time>24 Nov 10:35</time></li>
+          <li><span class="si i-danger" data-i="x"></span><div><b>Rejected by Lakeshore Bank</b><span>AC04: account name does not match.</span></div><time>25 Nov 08:29</time></li>
+          <li><span class="si i-warn" data-i="alert"></span><div><b>Money returned to you</b><span>Credited back to Harbor Bank.</span></div><time>30 Nov 10:00</time></li>
+          <li><span class="si i-dim" data-i="dot"></span><div><b>Your books still say "completed"</b><span>The supplier was never paid.</span></div><time>now</time></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- JOURNEY 01-05 -->
+  <section class="band" id="journey">
+    <div class="wrap journey">
+      <ol class="jindex" aria-label="Steps">
+        <li><a href="#find">01 Find</a></li>
+        <li><a href="#follow">02 Follow</a></li>
+        <li><a href="#explain">03 Explain</a></li>
+        <li><a href="#judge">04 Judge</a></li>
+        <li><a href="#protect">05 Protect</a></li>
+      </ol>
+
+      <div>
+        <article class="jstep split top reveal" id="find">
+          <div>
+            <p class="eyebrow">01 · Find <span class="tag ok" style="margin-left:8px">Live</span></p>
+            <h2 class="h2" style="margin-top:14px">One ID. <span class="muted-head">Looked up everywhere at once.</span></h2>
+            <p class="lede" style="font-size:17px">Type <span class="mono">TXN111728</span> or just <span class="mono">111728</span>. PayTrace checks your books, Harbor Bank, Gatewise and MoWallet, including records where the reference got cut short.</p>
+            <ul class="feature-bullets">
+              <li><span class="fi" data-i="check"></span><span>Exact matches first: narration, order number or wallet message.</span></li>
+              <li><span class="fi" data-i="search"></span><span>Then likely matches by amount, party and date, labelled as likely.</span></li>
+              <li><span class="fi" data-i="x"></span><span>"Nowhere" is an answer too: no provider has it.</span></li>
+            </ul>
+            <div class="cta-row"><a class="link-accent" href="/investigate?id=TXN111728">Look it up <span data-i="arrow"></span></a></div>
+          </div>
+          <div class="card">
+            <label class="field-label" for="demo-in">Transaction ID</label>
+            <div class="input" id="demo-in" style="display:flex;align-items:center">TXN111728</div>
+            <div class="ev-list" style="margin-top:18px">
+              <div class="ev-row"><div class="ev-sys"><span class="rail-dot" style="background:var(--fg-3)">₮</span>Your books</div><div class="ev-detail">$1,299.00 from Ivan Silva</div><div class="ev-tags"><span class="tag warn">Awaiting funds</span></div></div>
+              <div class="ev-row"><div class="ev-sys"><span class="rail-dot g">G</span>Gatewise</div><div class="ev-detail"><span class="ref">ch_158b809f411731</span></div><div class="ev-tags"><span class="tag gold">Reference</span></div></div>
+              <div class="ev-row"><div class="ev-sys"><span class="rail-dot b">B</span>Harbor Bank</div><div class="ev-detail">No payout yet</div><div class="ev-tags"><span class="tag">None</span></div></div>
+              <div class="ev-row"><div class="ev-sys"><span class="rail-dot w">M</span>MoWallet</div><div class="ev-detail">Not involved</div><div class="ev-tags"><span class="tag">None</span></div></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="jstep split top reveal" id="follow">
+          <div>
+            <p class="eyebrow">02 · Follow <span class="tag ok" style="margin-left:8px">Live</span></p>
+            <h2 class="h2" style="margin-top:14px">Every step, in order. <span class="muted-head">From every provider.</span></h2>
+            <p class="lede" style="font-size:17px">A card charge becomes a batch payout, which becomes one line on your bank statement. A transfer can come back days later as a return. PayTrace follows the links.</p>
+            <ul class="feature-bullets">
+              <li><span class="fi" data-i="link"></span><span>Charge, payout and bank credit joined up.</span></li>
+              <li><span class="fi" data-i="alert"></span><span>Returns and recalls tied back to the original transfer.</span></li>
+              <li><span class="fi" data-i="clock"></span><span>Times shown against "now", so you can see how long each step took.</span></li>
+            </ul>
+            <div class="cta-row"><a class="link-accent" href="/investigate?id=TXN111723">Follow a returned payment <span data-i="arrow"></span></a></div>
+          </div>
+          <div class="card">
+            <p class="eyebrow dim">Timeline · TXN111723</p>
+            <ol class="tl" style="margin-top:16px">
+              <li><span class="dot ok"></span><time>24 Nov 10:30 · Your books</time><b>Recorded</b><span>By jordan</span></li>
+              <li><span class="dot ok"></span><time>24 Nov 10:35 · Harbor Bank</time><b>Sent to network</b><span>Sent to Lakeshore Bank</span></li>
+              <li><span class="dot danger"></span><time>25 Nov 08:29 · Harbor Bank</time><b>Rejected by beneficiary · AC04</b><span>Account name does not match beneficiary</span></li>
+              <li><span class="dot warn"></span><time>30 Nov 10:00 · Harbor Bank</time><b>Returned</b><span>Funds returned to your account</span></li>
+              <li><span class="dot now"></span><time>2 Dec 09:00</time><b>Now</b></li>
+            </ol>
+          </div>
+        </article>
+
+        <article class="jstep split top reveal" id="explain">
+          <div>
+            <p class="eyebrow">03 · Explain <span class="tag info" style="margin-left:8px">Stage 2</span></p>
+            <h2 class="h2" style="margin-top:14px">A straight answer. <span class="muted-head">Where it is, why, and what to do.</span></h2>
+            <p class="lede" style="font-size:17px">The agent reads the trace and answers in plain English, with the evidence for each claim. It runs on your machine, with no AI service needed.</p>
+            <ul class="feature-bullets">
+              <li><span class="fi" data-i="search"></span><span>Root cause from the provider's own codes and timings.</span></li>
+              <li><span class="fi" data-i="send"></span><span>Drafts the trace request or complaint for you.</span></li>
+              <li><span class="fi" data-i="book"></span><span>Points out where your books are wrong.</span></li>
+            </ul>
+          </div>
+          <div class="card">
+            <p class="eyebrow dim">Preview · example wording</p>
+            <p class="question">Where is the $2,380.00 to Metro Traders LLC?</p>
+            <p class="body-2" style="margin:12px 0 0">It left Harbor Bank on 23 Nov and was sent to Crest Bank. Crest Bank hasn't confirmed it in 9 days, and normal transfers confirm within a day or two.</p>
+            <ul class="checks" style="margin-top:16px">
+              <li><span class="i-ok" data-i="check"></span>Debited from your account, 23 Nov 11:07</li>
+              <li><span class="i-warn" data-i="alert"></span>No credit confirmation since</li>
+              <li><span class="i-dim" data-i="send"></span>Next step: ask Harbor Bank to trace HB4950990174</li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="jstep split top reveal" id="judge">
+          <div>
+            <p class="eyebrow">04 · Judge <span class="tag info" style="margin-left:8px">Stage 4</span></p>
+            <h2 class="h2" style="margin-top:14px">Is it actually late? <span class="muted-head">Or just not here yet?</span></h2>
+            <p class="lede" style="font-size:17px">Cut-off times, weekends, holidays and slow banks are taken into account, so you only chase the payments that really are late.</p>
+            <ul class="feature-bullets">
+              <li><span class="fi" data-i="clock"></span><span>Expected arrival for this bank, this day, this time.</span></li>
+              <li><span class="fi" data-i="alert"></span><span>Silent-failure radar: payments that went quiet.</span></li>
+              <li><span class="fi" data-i="shield"></span><span>Outage detector: when a whole bank is slow, not just you.</span></li>
+            </ul>
+          </div>
+          <div class="card">
+            <p class="eyebrow dim">Preview · example wording</p>
+            <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:12px">
+              <b style="font-weight:600;font-size:18px">TXN111722 · $1,240.50</b><span class="tag ok">On time</span>
+            </div>
+            <p class="body-2" style="margin:8px 0 18px">Sent this morning at 08:41 to Pioneer Bank. It's well inside the usual window, so there's no need to chase it yet.</p>
+            <div style="height:8px;border-radius:99px;background:var(--raised);position:relative;overflow:hidden">
+              <div style="position:absolute;inset:0 78% 0 0;background:var(--ok);border-radius:99px"></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;margin-top:8px" class="small mono"><span>Sent 08:41</span><span>Now 09:00</span><span>Usually by end of day</span></div>
+          </div>
+        </article>
+
+        <article class="jstep split top reveal" id="protect">
+          <div>
+            <p class="eyebrow">05 · Protect <span class="tag info" style="margin-left:8px">Stage 3</span></p>
+            <h2 class="h2" style="margin-top:14px">Stop the mistake <span class="muted-head">before the money moves.</span></h2>
+            <p class="lede" style="font-size:17px">The guard checks every new payment against what's already in flight: the same bill paid twice, bank details that changed by email, a receipt that doesn't match anything.</p>
+            <ul class="feature-bullets">
+              <li><span class="fi" data-i="copy"></span><span>Double-payment guard.</span></li>
+              <li><span class="fi" data-i="shield"></span><span>Fake "I've paid" receipt checker.</span></li>
+              <li><span class="fi" data-i="alert"></span><span>Wrong-recipient and impostor alert.</span></li>
+            </ul>
+          </div>
+          <div class="card">
+            <p class="eyebrow dim">Preview · example wording</p>
+            <div style="display:flex;gap:12px;align-items:flex-start;margin-top:12px">
+              <span class="i-warn" data-i="alert" style="width:20px;margin-top:3px"></span>
+              <div>
+                <b style="font-weight:600;font-size:17px">You may be paying this bill twice</b>
+                <p class="body-2" style="margin:6px 0 0">BILL-5383 to Iron Studio Inc, $3,150.00, is already on its way as TXN111699 (sent 30 Nov).</p>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px">
+              <div style="border:1px solid var(--line-strong);border-radius:12px;padding:12px"><div class="small mono">TXN111699</div><b style="font-weight:500">$3,150.00</b><div class="small">30 Nov · sam</div></div>
+              <div style="border:1px solid color-mix(in srgb,var(--warn) 50%,transparent);border-radius:12px;padding:12px"><div class="small mono">TXN111702</div><b style="font-weight:500">$3,150.00</b><div class="small">1 Dec · alex, "resent"</div></div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- USES -->
+  <section class="band">
+    <div class="wrap">
+      <p class="eyebrow reveal">Real situations</p>
+      <h2 class="h2 reveal" style="margin-top:14px;max-width:16em">The calls you get every week. <span class="muted-head">Answered with evidence.</span></h2>
+      <div class="uses">
+        <a class="use reveal" href="/investigate?id=TXN111696"><div class="use-top"><span class="eyebrow dim">Money out</span><span class="tag">TXN111696</span></div><b class="h3">"We never got paid."</b><p class="body-2" style="margin:0">A supplier says the 23 Nov transfer never arrived. The bank says it left.</p><span class="link-accent" style="margin-top:auto">Trace it <span data-i="arrow"></span></span></a>
+        <a class="use reveal" href="/investigate?id=TXN111724"><div class="use-top"><span class="eyebrow dim">Money in</span><span class="tag">TXN111724</span></div><b class="h3">"I definitely paid."</b><p class="body-2" style="margin:0">A customer insists the transfer went through. Check what every provider has.</p><span class="link-accent" style="margin-top:auto">Trace it <span data-i="arrow"></span></span></a>
+        <a class="use reveal" href="/investigate?id=TXN111723"><div class="use-top"><span class="eyebrow dim">Money out</span><span class="tag">TXN111723</span></div><b class="h3">Books say paid. It came back.</b><p class="body-2" style="margin:0">A name mismatch bounced the payment, and nobody noticed.</p><span class="link-accent" style="margin-top:auto">Trace it <span data-i="arrow"></span></span></a>
+        <a class="use reveal" href="/investigate?id=TXN111727"><div class="use-top"><span class="eyebrow dim">Money in</span><span class="tag">TXN111727</span></div><b class="h3">Stuck on "pending".</b><p class="body-2" style="margin:0">A mobile money payment that hasn't moved since 08:32.</p><span class="link-accent" style="margin-top:auto">Trace it <span data-i="arrow"></span></span></a>
+        <a class="use reveal" href="/investigate?id=TXN111728"><div class="use-top"><span class="eyebrow dim">Money in</span><span class="tag">TXN111728</span></div><b class="h3">Charged, but never paid out.</b><p class="body-2" style="margin:0">The customer's card was charged. The gateway is holding the money.</p><span class="link-accent" style="margin-top:auto">Trace it <span data-i="arrow"></span></span></a>
+        <a class="use reveal" href="/investigate?id=TXN111720"><div class="use-top"><span class="eyebrow dim">Money out</span><span class="tag">TXN111720</span></div><b class="h3">New bank details, by email.</b><p class="body-2" style="margin:0">$8,450 to "Rapid Logistics" went to an account that's brand new.</p><span class="link-accent" style="margin-top:auto">Trace it <span data-i="arrow"></span></span></a>
+      </div>
+      <div class="cta-row reveal"><a class="btn btn-dark" href="/cases">All 15 demo cases <span data-i="arrow"></span></a></div>
+    </div>
+  </section>
+
+  <!-- WHAT'S REAL -->
+  <section class="band" id="real">
+    <div class="wrap">
+      <p class="eyebrow reveal">What's real here</p>
+      <h2 class="h2 reveal" style="margin-top:14px;max-width:15em">A simulated shop. <span class="muted-head">An honest test.</span></h2>
+      <div class="trust">
+        <div class="reveal"><b class="h3">Simulated world</b><p class="body-2">Demo Shop has 6 months of history: 300 customers, 40 suppliers and about 3,900 payments. Banking rules are realistic and problems are planted. "Now" is fixed at Wed 2 Dec 2026, 09:00.</p></div>
+        <div class="reveal"><b class="h3">Only what providers report</b><p class="body-2">PayTrace sees what a real business would: its own books and each provider's records up to now, with messy references and missing details.</p></div>
+        <div class="reveal"><b class="h3">The answer key stays locked</b><p class="body-2">What really happened, including the future, is kept in a separate file. Traces never read it. That's how the agent will be scored fairly.</p></div>
+      </div>
+      <p class="small reveal" style="margin-top:44px">Demo only. No real money, customers, suppliers or banks. Provider names are made up.</p>
+    </div>
+  </section>
+</main>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('[data-i]').forEach((el) => { el.innerHTML = PT.ICONS[el.dataset.i] || ''; el.style.display = el.style.display || 'inline-grid'; });
+  const links = [...document.querySelectorAll('.jindex a')];
+  const io = new IntersectionObserver((ents) => ents.forEach((e) => {
+    if (e.isIntersecting) links.forEach((a) => a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id));
+  }), { rootMargin: '-45% 0px -50% 0px' });
+  document.querySelectorAll('.jstep').forEach((s) => io.observe(s));
+});
+</script>
 </body>
 </html>
