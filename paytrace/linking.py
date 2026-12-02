@@ -224,7 +224,7 @@ class Linker:
             used_r.add(j)
             txn, rec = txns[i], recs[j]
             reasons = self.reasons(spec, txn, rec, X[k]) + [
-                "Only unmatched payment from this account at the time - please confirm"]
+                "Only unmatched payment from this account at the time — please confirm"]
             self.links[txn["txn_id"]] = Link(txn["txn_id"], spec.system, rec["ref"], max(float(probs[k]), 0.6),
                                              reasons)
             self.by_ref[(spec.system, rec["ref"])] = txn["txn_id"]
@@ -265,7 +265,7 @@ class Linker:
         if f[5]:
             out.append("Same amount")
         elif f[7]:
-            out.append(f"{money(diff)} less than invoiced - looks like an NIP transfer charge")
+            out.append(f"{money(diff)} less than invoiced — looks like an NIP transfer charge")
         else:
             out.append(f"Amount differs: {money(rec['amount'])} vs {money(txn['amount'])} expected")
         lag_h = (rec["time"] - txn["created_at"]).total_seconds() / 3600

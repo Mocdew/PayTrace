@@ -64,14 +64,14 @@
 
 <script>
 const ic = (n, cls = '') => `<span class="${cls}" style="display:inline-grid">${PT.ICONS[n]}</span>`;
-const toneTag = (agentTone, text) => `<span class="tag ${PT.tone(agentTone)}">${PT.esc(text)}</span>`;
+const toneTag = (agentTone, text) => `<span class="tag ${PT.tone(agentTone)}">${PT.esc(PT.cap(text))}</span>`;
 const STATUS_OK = /credited|completed|paid|captured|released|received|success|delivered/;
 const STATUS_BAD = /reject|return|fail|declin|recall|charge ?back|revers|disput|cancel/;
 const STATUS_WAIT = /pending|held|hold|sent|queued|process|await|transit|created|submitted/;
 const statusTag = (s) => {
   const w = PT.words(s).toLowerCase();
   const t = STATUS_BAD.test(w) ? 'danger' : STATUS_OK.test(w) ? 'ok' : STATUS_WAIT.test(w) ? 'warn' : 'info';
-  return `<span class="tag ${t}">${PT.esc(w)}</span>`;
+  return `<span class="tag ${t}">${PT.esc(PT.cap(w))}</span>`;
 };
 const sysName = (sys) => (sys === 'books' ? 'Your books' : PT.RAIL[sys].name);
 const sysDot = (sys) => (sys === 'books' ? '<span class="rail-dot" style="background:var(--fg-3)">₦</span>' : PT.railDot(sys));
@@ -187,15 +187,23 @@ function render(r, saved) {
   const aIcon = { good: ['check', 'i-ok'], warn: ['alert', 'i-warn'], bad: ['x', 'i-danger'], info: ['dot', 'i-dim'] };
   const why = causeBlock(r.cause) + timingBlock(r.timing);
 
+  document.body.classList.add('has-result');
   document.getElementById('result').innerHTML = `
     ${saved ? `<div class="card card-tight" style="margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap">
       <span class="small"><span class="tag accent" style="margin-right:8px">Case #${saved.id}</span>Saved investigation, as it stood on ${PT.dateTime(r.now)}.</span>
       <button class="btn btn-dark sm" type="button" data-go="${PT.esc(r.txn_id)}">Check again now</button></div>` : ''}
     <div class="card">
+      <p class="eyebrow">${PT.esc(p.txn_id)} · ${out ? 'Money out' : 'Money in'} · ${PT.RAIL[p.rail].label}</p>
+      <h2 class="question">${question}</h2>
+      <div class="verdict t-${PT.tone(v.tone)}">${ic(vIcon)}<div><b>${PT.esc(v.headline)}</b><p>${PT.esc(v.detail)}</p>
+        ${r.actions.length ? `<p class="next">Next step: ${PT.esc(r.actions[0].title)}</p>` : ''}</div></div>
+      ${alerts.length ? `<ul class="checks" style="margin-top:16px">${alerts.map((a) => {
+        const [n, c] = aIcon[a.tone] || aIcon.info;
+        return `<li>${ic(n, c)}<span><b style="font-weight:500;color:var(--fg)">${PT.esc(a.title)}.</b> ${PT.esc(a.detail)}</span></li>`;
+      }).join('')}</ul>` : ''}
       <div class="res-head">
         <div>
-          <p class="eyebrow">${PT.esc(p.txn_id)} · ${out ? 'Money out' : 'Money in'} · ${PT.RAIL[p.rail].label}</p>
-          <h2 class="h2" style="margin-top:12px">${PT.esc(cp.name)}</h2>
+          <p class="who-name">${PT.esc(cp.name)}</p>
           <p class="small" style="margin-top:6px">${cp.kind === 'supplier' ? 'Supplier' : 'Customer'} · ${PT.esc(cp.email || '')} · ${PT.esc(cp.phone || '')}${cp.bank ? ` · account on file ${PT.esc(cp.bank)} ···${PT.esc(String(cp.account).slice(-4))}` : ''}</p>
         </div>
         <div style="text-align:right">
@@ -213,16 +221,6 @@ function render(r, saved) {
 
     <div class="res-grid" style="margin-top:20px">
       <div style="display:grid;gap:20px;min-width:0">
-        <div class="card">
-          <p class="eyebrow dim">The question</p>
-          <p class="question">${question}</p>
-          <div class="verdict t-${PT.tone(v.tone)}">${ic(vIcon)}<div><b>${PT.esc(v.headline)}</b><p>${PT.esc(v.detail)}</p></div></div>
-          ${alerts.length ? `<ul class="checks" style="margin-top:16px">${alerts.map((a) => {
-            const [n, c] = aIcon[a.tone] || aIcon.info;
-            return `<li>${ic(n, c)}<span><b style="font-weight:500;color:var(--fg)">${PT.esc(a.title)}.</b> ${PT.esc(a.detail)}</span></li>`;
-          }).join('')}</ul>` : ''}
-        </div>
-
         <div class="card">
           <div class="card-head"><b class="h3">Where the money is right now</b>${toneTag(r.location.tone, r.location.back ? 'Coming back' : PT.words(r.location.code))}</div>
           ${moneyMap(r.location, out)}
@@ -330,6 +328,7 @@ async function askAgent(raw) {
 }
 
 function renderResults(res) {
+  document.body.classList.add('has-result');
   document.getElementById('result').innerHTML = `<div class="card">
     <div class="card-head"><b class="h3">${res.results.length} payment${res.results.length === 1 ? '' : 's'} match “${PT.esc(res.query)}”</b><span class="small">Pick one to investigate</span></div>
     <div class="rlist">${res.results.map(paymentRow).join('')}</div></div>`;
@@ -419,7 +418,7 @@ document.addEventListener('DOMContentLoaded', () => {
   PT.api('/api/cases').then((cases) => {
     document.getElementById('quick').innerHTML = cases
       .filter((c, i, a) => a.findIndex((x) => x.title === c.title) === i)
-      .map((c) => `<button type="button" data-id="${PT.esc(c.txn_id)}" title="${PT.esc(c.title)}">${PT.esc(c.txn_id)}</button>`).join('');
+      .map((c) => `<button type="button" data-id="${PT.esc(c.txn_id)}" title="${PT.esc(c.txn_id)}">${PT.esc(c.title)}</button>`).join('');
     document.querySelectorAll('#quick button').forEach((b) => b.addEventListener('click', () => run(b.dataset.id)));
   }).catch(() => {});
   const params = new URLSearchParams(location.search);

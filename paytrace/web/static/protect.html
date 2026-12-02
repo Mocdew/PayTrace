@@ -215,7 +215,7 @@ async function fillList(kind) {
       <span class="sub">${PT.dateTime(x.received_at)} · ${PT.esc(x.provider || '')} · <span class="mono">${PT.esc(x.invoice_id || '')}</span> ${tag('receipt', x.verdict.code)}</span></button>`, 'receipts'],
     change: ['/api/protect/changes', 'l-changes', 'n-changes', (x) => `<button type="button" class="rrow" data-run="change" data-ref="${PT.esc(x.id)}">
       <span class="mono small" style="color:var(--fg)">${PT.esc(x.id)}</span><span class="who">${PT.esc(x.supplier)}</span><span class="amt small" style="font-weight:500">${PT.esc(x.new_bank)}</span>
-      <span class="sub">${PT.dateTime(x.received_at)} · <span class="mono">${PT.esc(x.from_email)}</span> ${tag('change', x.verdict.code)}${x.status === 'acted_on' ? ' <span class="tag">acted on</span>' : ''}</span></button>`, 'emails'],
+      <span class="sub">${PT.dateTime(x.received_at)} · <span class="mono">${PT.esc(x.from_email)}</span> ${tag('change', x.verdict.code)}${x.status === 'acted_on' ? ' <span class="tag">Acted on</span>' : ''}</span></button>`, 'emails'],
   }[kind];
   const [url, listId, countId, row, noun] = cfg;
   try {
@@ -287,7 +287,7 @@ function renderPay(r) {
     ['Their invoice', b.supplier_ref ? `<span class="mono">${PT.esc(b.supplier_ref)}</span>` : '—'],
     ['Issued', isNew ? '—' : PT.dateTime(b.issued_at)],
     ['Due', b.due_at ? PT.dateTime(b.due_at) : '—'],
-    ['Books say', isNew ? '—' : `<span class="tag ${b.status === 'paid' ? 'ok' : 'warn'}">${PT.esc(b.status)}</span>`],
+    ['Books say', isNew ? '—' : `<span class="tag ${b.status === 'paid' ? 'ok' : 'warn'}">${PT.esc(PT.cap(b.status))}</span>`],
   ];
   const related = r.related.length ? `<div class="card">
     <div class="card-head"><b class="h3">Payments already made</b><span class="small">${r.related.length} found</span></div>

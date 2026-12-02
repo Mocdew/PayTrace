@@ -26,7 +26,7 @@ CAUSES: dict[str, dict] = {
     "91": dict(title="Receiving bank not available",
                explain="The receiving bank was unavailable (NIP code 91). The transfer left your account but "
                        "hasn't been credited yet.",
-               fix="Wait - it is either credited or reversed to you within 24 hours. Don't resend."),
+               fix="Wait — it is either credited or reversed to you within 24 hours. Don't resend."),
     "COMPLIANCE_REVIEW": dict(title="Held for a compliance check",
                               explain="GTBank paused the transfer for a routine anti-fraud/compliance review. "
                                       "Large or unusual payments are sometimes checked by hand.",
@@ -35,13 +35,13 @@ CAUSES: dict[str, dict] = {
                             explain="You were debited, but the receiving bank hasn't confirmed crediting the "
                                     "supplier (\"debited but not credited\"). The transfer is either credited late "
                                     "or reversed to you.",
-                            fix="Ask GTBank to trace it with the session ID. Don't resend - you could end up "
+                            fix="Ask GTBank to trace it with the session ID. Don't resend — you could end up "
                                 "paying twice."),
     "FRAUD_RECALL": dict(title="Sender's bank pulled the money back",
                          explain="The customer's bank recalled the transfer, usually because the payment was "
                                  "reported as fraud or sent by mistake.",
                          fix="Treat the invoice as unpaid. Don't release goods until you are paid again."),
-    "not_received": dict(title="Not received - no provider has any record of it",
+    "not_received": dict(title="Not received — no provider has any record of it",
                          explain="None of your providers has seen this payment. Most likely the customer never "
                                  "completed the transfer, or their own bank is still holding it.",
                          fix="Ask the customer for their bank's transfer receipt and reference before releasing "
@@ -51,13 +51,13 @@ CAUSES: dict[str, dict] = {
                          fix="Ask the customer to pay the difference, or refund the extra."),
     "fee_deducted": dict(title="Customer's bank took a fee",
                          explain="The payment arrived short by exactly an NIP transfer charge (₦10.75, ₦26.88 or "
-                                 "₦53.75) - the customer took their bank's fee out of what they sent.",
+                                 "₦53.75) — the customer took their bank's fee out of what they sent.",
                          fix="Decide whether to write off the small difference or ask the customer to cover it."),
     # Paystack
     "RISK_REVIEW": dict(title="Paystack is holding the settlement",
                         explain="Paystack charged the customer's card successfully but is holding the money for a "
                                 "risk review before settling it to you.",
-                        fix="Usually released within a week. Paystack may ask for proof of delivery - have it "
+                        fix="Usually released within a week. Paystack may ask for proof of delivery — have it "
                             "ready."),
     "payout_late": dict(title="Settlement is overdue",
                         explain="The card was charged but the money hasn't been settled to you on the usual schedule.",
@@ -100,7 +100,7 @@ CAUSES: dict[str, dict] = {
                            explain="The recipient's number isn't a OPay account. Nothing was sent.",
                            fix="Confirm the supplier's wallet number, then resend."),
     "NETWORK_TIMEOUT": dict(title="Waiting for OPay to confirm",
-                            explain="OPay hasn't confirmed the payment yet - its network is slow or "
+                            explain="OPay hasn't confirmed the payment yet — its network is slow or "
                                     "temporarily down.",
                             fix="Wait. It either completes or is automatically reversed within a few hours."),
     "AUTO_REVERSAL": dict(title="OPay reversed the payment",

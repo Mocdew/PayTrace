@@ -38,23 +38,20 @@
 let CASES = [];
 const RAIL_TONE = { bank: 'b', gateway: 'g', wallet: 'w' };
 
-function card(c, i) {
-  const alt = i % 5 === 0;
+function card(c) {
+  const dir = c.direction === 'out' ? 'Money out' : 'Money in';
   return `<a class="case" href="/investigate?id=${encodeURIComponent(c.txn_id)}" data-dir="${c.direction}">
-    <div class="pcard${alt ? ' alt' : ''}">
-      <div class="pc-top"><span class="pc-brand">PAYTRACE</span><span class="pc-brand">${PT.esc(c.txn_id)}</span></div>
-      <div class="pc-title">${PT.esc(c.counterparty_name)}</div>
-      <div class="pc-foot">
-        <div class="rails"><span class="rail-dot ${RAIL_TONE[c.rail]}">${PT.RAIL[c.rail].short}</span></div>
-        <div><div class="pc-lbl">${c.direction === 'out' ? 'Sent' : 'Expected'} ${PT.date(c.created_at)}</div><div class="pc-amt">${PT.money(c.amount)}</div></div>
-      </div>
+    <div class="case-top rail-${c.rail}">
+      <div class="ct-row"><span class="ct-rail"><span class="rail-dot ${RAIL_TONE[c.rail]}">${PT.RAIL[c.rail].short}</span>${PT.RAIL[c.rail].label} · ${dir.toLowerCase()}</span>
+        <span class="mono ct-id">${PT.esc(c.txn_id)}</span></div>
+      <div class="ct-row ct-main"><span class="ct-name">${PT.esc(c.counterparty_name)}</span><span class="ct-amt">${PT.money(c.amount)}</span></div>
+      <div class="ct-date">${c.direction === 'out' ? 'Sent' : 'Expected'} ${PT.date(c.created_at)}</div>
     </div>
     <div class="case-body">
-      <span class="eyebrow dim">${c.direction === 'out' ? 'Money out' : 'Money in'} · ${PT.RAIL[c.rail].label}</span>
       <b class="h3">${PT.esc(c.title)}</b>
       <p class="body-2">${PT.esc(c.story)}</p>
       <div class="case-foot">
-        <span class="small">Books say <span class="mono">${PT.esc(PT.words(c.internal_status))}</span></span>
+        <span class="small">Books say “${PT.esc(PT.words(c.internal_status))}”</span>
         <span class="link-accent">Investigate <span data-i="arrow">${PT.ICONS.arrow}</span></span>
       </div>
     </div>

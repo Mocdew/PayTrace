@@ -27,8 +27,10 @@
           <a class="btn btn-primary" href="/investigate">Trace a payment <span data-i="arrow"></span></a>
           <a class="btn btn-dark" href="/cases">See demo cases</a>
         </div>
-        <a class="btn btn-ghost" href="#real" style="margin-top:14px"><span data-i="shield"></span>What's real here</a>
-        <p class="small" style="margin-top:44px;max-width:34em">Under the hood: a matching model that taught itself from your own payment history links your books to each provider's records, even when the reference is mangled or missing. Every match shows how sure it is, and why.</p>
+        <div class="hero-note">
+          <p class="small">Under the hood: a matching model that taught itself from your own payment history links your books to each provider's records, even when the reference is mangled or missing. Every match shows how sure it is, and why.</p>
+          <a class="link-accent" href="#real"><span data-i="shield"></span>What's real here</a>
+        </div>
       </div>
 
       <div class="hero-stage" aria-label="Example: a card payment traced across systems">
@@ -198,7 +200,7 @@
           <div class="card">
             <p class="eyebrow dim">The agent's answer · TXN111840</p>
             <p class="question">Has Golden Electronics received the ₦714,000.00?</p>
-            <p class="body-2" style="margin:12px 0 0"><b style="color:var(--danger);font-weight:600">Late - this is not normal.</b> It has been 8.9 days. Transfers to Fidelity Bank usually take 1 min; 90% are done within 7 min.</p>
+            <p class="body-2" style="margin:12px 0 0"><b style="color:var(--danger);font-weight:600">Late — this is not normal.</b> It has been 8.9 days. Transfers to Fidelity Bank usually take 1 min; 90% are done within 7 min.</p>
             <ul class="checks" style="margin-top:16px">
               <li><span class="i-ok" data-i="check"></span>Debited from your account, 23 Nov 11:05</li>
               <li><span class="i-warn" data-i="alert"></span>Debited but not credited: no confirmation since</li>
@@ -210,7 +212,7 @@
 
         <article class="jstep split top reveal" id="judge">
           <div>
-            <p class="eyebrow">04 · Judge <span class="tag info" style="margin-left:8px">Stage 4</span></p>
+            <p class="eyebrow">04 · Judge <span class="tag ok" style="margin-left:8px">Live</span></p>
             <h2 class="h2" style="margin-top:14px">Is it actually late? <span class="muted-head">Or just not here yet?</span></h2>
             <p class="lede" style="font-size:17px">NIP transfers land in seconds, any time of day, so a few hours is already a problem. PayTrace knows how fast each bank usually is, and Paystack's next-business-day settlement around weekends and public holidays, so you only chase the payments that really are late.</p>
             <ul class="feature-bullets">
@@ -249,7 +251,7 @@
             <div style="display:flex;gap:12px;align-items:flex-start;margin-top:12px">
               <span class="i-danger" data-i="alert" style="width:20px;margin-top:3px"></span>
               <div>
-                <b style="font-weight:600;font-size:17px">Don't pay - already paid twice</b>
+                <b style="font-weight:600;font-size:17px">Don't pay — already paid twice</b>
                 <p class="body-2" style="margin:6px 0 0">Kemi's transfer on 30 Nov was debited but never credited, so Tunde sent it again and that one landed. Ask GTBank to trace the first, and the supplier to refund one.</p>
               </div>
             </div>
@@ -270,12 +272,12 @@
       <p class="eyebrow reveal">Real situations</p>
       <h2 class="h2 reveal" style="margin-top:14px;max-width:16em">The calls you get every week. <span class="muted-head">Answered with evidence.</span></h2>
       <div class="uses">
-        <a class="use reveal" href="/investigate?id=TXN111840"><div class="use-top"><span class="eyebrow dim">Money out</span><span class="tag">TXN111840</span></div><b class="h3">"We never got paid."</b><p class="body-2" style="margin:0">A supplier says the 23 Nov transfer never arrived. GTBank says it was debited.</p><span class="link-accent" style="margin-top:auto">Trace it <span data-i="arrow"></span></span></a>
-        <a class="use reveal" href="/investigate?id=TXN111869"><div class="use-top"><span class="eyebrow dim">Money in</span><span class="tag">TXN111869</span></div><b class="h3">"I definitely paid."</b><p class="body-2" style="margin:0">A customer insists the transfer went through. Check what every provider has.</p><span class="link-accent" style="margin-top:auto">Trace it <span data-i="arrow"></span></span></a>
-        <a class="use reveal" href="/investigate?id=TXN111868"><div class="use-top"><span class="eyebrow dim">Money out</span><span class="tag">TXN111868</span></div><b class="h3">Books say paid. It came back.</b><p class="body-2" style="margin:0">The receiving bank refused it and it was reversed, and nobody noticed.</p><span class="link-accent" style="margin-top:auto">Trace it <span data-i="arrow"></span></span></a>
-        <a class="use reveal" href="/investigate?id=TXN111872"><div class="use-top"><span class="eyebrow dim">Money in</span><span class="tag">TXN111872</span></div><b class="h3">Stuck on "pending".</b><p class="body-2" style="margin:0">An OPay payment that hasn't moved since 08:32.</p><span class="link-accent" style="margin-top:auto">Trace it <span data-i="arrow"></span></span></a>
-        <a class="use reveal" href="/investigate?id=TXN111873"><div class="use-top"><span class="eyebrow dim">Money in</span><span class="tag">TXN111873</span></div><b class="h3">Charged, but never settled.</b><p class="body-2" style="margin:0">The customer's card was charged. Paystack is holding the money.</p><span class="link-accent" style="margin-top:auto">Trace it <span data-i="arrow"></span></span></a>
-        <a class="use reveal" href="/investigate?id=TXN111866"><div class="use-top"><span class="eyebrow dim">Money out</span><span class="tag">TXN111866</span></div><b class="h3">New bank details, by email.</b><p class="body-2" style="margin:0">₦2,535,000 to "Marina Labs Nig. Ltd" went to an account that's brand new.</p><span class="link-accent" style="margin-top:auto">Trace it <span data-i="arrow"></span></span></a>
+        <a class="use reveal" href="/investigate?id=TXN111840"><div class="use-top"><span class="eyebrow dim">Money out</span><span class="tag mono">TXN111840</span></div><b class="h3">"We never got paid."</b><p class="body-2" style="margin:0">A supplier says the 23 Nov transfer never arrived. GTBank says it was debited.</p><span class="link-accent" style="margin-top:auto">Trace it <span data-i="arrow"></span></span></a>
+        <a class="use reveal" href="/investigate?id=TXN111869"><div class="use-top"><span class="eyebrow dim">Money in</span><span class="tag mono">TXN111869</span></div><b class="h3">"I definitely paid."</b><p class="body-2" style="margin:0">A customer insists the transfer went through. Check what every provider has.</p><span class="link-accent" style="margin-top:auto">Trace it <span data-i="arrow"></span></span></a>
+        <a class="use reveal" href="/investigate?id=TXN111868"><div class="use-top"><span class="eyebrow dim">Money out</span><span class="tag mono">TXN111868</span></div><b class="h3">Books say paid. It came back.</b><p class="body-2" style="margin:0">The receiving bank refused it and it was reversed, and nobody noticed.</p><span class="link-accent" style="margin-top:auto">Trace it <span data-i="arrow"></span></span></a>
+        <a class="use reveal" href="/investigate?id=TXN111872"><div class="use-top"><span class="eyebrow dim">Money in</span><span class="tag mono">TXN111872</span></div><b class="h3">Stuck on "pending".</b><p class="body-2" style="margin:0">An OPay payment that hasn't moved since 08:32.</p><span class="link-accent" style="margin-top:auto">Trace it <span data-i="arrow"></span></span></a>
+        <a class="use reveal" href="/investigate?id=TXN111873"><div class="use-top"><span class="eyebrow dim">Money in</span><span class="tag mono">TXN111873</span></div><b class="h3">Charged, but never settled.</b><p class="body-2" style="margin:0">The customer's card was charged. Paystack is holding the money.</p><span class="link-accent" style="margin-top:auto">Trace it <span data-i="arrow"></span></span></a>
+        <a class="use reveal" href="/investigate?id=TXN111866"><div class="use-top"><span class="eyebrow dim">Money out</span><span class="tag mono">TXN111866</span></div><b class="h3">New bank details, by email.</b><p class="body-2" style="margin:0">₦2,535,000 to "Marina Labs Nig. Ltd" went to an account that's brand new.</p><span class="link-accent" style="margin-top:auto">Trace it <span data-i="arrow"></span></span></a>
       </div>
       <div class="cta-row reveal"><a class="btn btn-dark" href="/cases">All 15 demo cases <span data-i="arrow"></span></a></div>
     </div>
